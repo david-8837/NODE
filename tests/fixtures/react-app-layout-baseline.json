@@ -3,14 +3,14 @@
   "tree": {
     "tag": "div",
     "attributes": {
-      "class": "h-screen w-full bg-[#efefef] flex flex-col select-none relative overflow-hidden"
+      "class": "h-screen w-full bg-[#efefef] flex flex-col relative overflow-hidden"
     },
     "text": "",
     "children": [
       {
         "tag": "header",
         "attributes": {
-          "class": "h-[38px] w-full bg-[#000000] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-[18px] shrink-0 z-40"
+          "class": "app-header relative h-[38px] w-full bg-[#000000] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-[18px] shrink-0 z-40"
         },
         "text": "",
         "children": [
@@ -139,6 +139,7 @@
           {
             "tag": "nav",
             "attributes": {
+              "aria-label": "Main navigation",
               "class": "justify-self-center flex items-center gap-[28px] text-[12.5px] tracking-[0.01em] whitespace-nowrap shrink-0"
             },
             "text": "",
@@ -146,6 +147,7 @@
               {
                 "tag": "button",
                 "attributes": {
+                  "aria-current": "page",
                   "class": "transition-colors whitespace-nowrap shrink-0 cursor-pointer text-white font-semibold"
                 },
                 "text": "Keymap",
@@ -172,7 +174,7 @@
           {
             "tag": "div",
             "attributes": {
-              "class": "flex items-center gap-[8px] justify-self-end"
+              "class": "app-header-controls absolute right-[18px] top-1/2 -translate-y-1/2 flex items-center gap-[8px]"
             },
             "text": "",
             "children": [
@@ -392,14 +394,14 @@
       {
         "tag": "main",
         "attributes": {
-          "class": "flex-1 flex flex-col justify-between relative overflow-hidden"
+          "class": "keymap-workspace flex-1 flex flex-col justify-between relative overflow-hidden"
         },
         "text": "",
         "children": [
           {
             "tag": "div",
             "attributes": {
-              "class": "w-full px-[27px] pt-[24px] grid grid-cols-3 items-start z-20 pointer-events-none"
+              "class": "keymap-control-bar w-full px-3 pt-4 sm:px-[27px] sm:pt-[24px] grid grid-cols-3 items-start z-20 pointer-events-none"
             },
             "text": "",
             "children": [
@@ -490,7 +492,7 @@
                       {
                         "tag": "div",
                         "attributes": {
-                          "class": "h-[30px] w-[142px] px-[10px] rounded-full bg-[#e2e2e2] hover:bg-[#dadada] border-[1.5px] border-transparent hover:border-black/30 focus-within:border-black/40 flex items-center gap-[6px] transition-all cursor-pointer"
+                          "class": "profile-name-pill h-[30px] w-[142px] px-[10px] rounded-full bg-[#e2e2e2] hover:bg-[#0051ff]/10 border-[1.5px] border-transparent hover:border-[#0051ff] focus-within:border-[#0051ff] flex items-center gap-[6px] transition-all cursor-pointer"
                         },
                         "text": "",
                         "children": [
@@ -530,8 +532,9 @@
                       {
                         "tag": "button",
                         "attributes": {
+                          "aria-expanded": "false",
                           "aria-label": "Toggle profile list",
-                          "class": "w-[26px] h-[26px] rounded-full border-[1.5px] flex items-center justify-center transition-all cursor-pointer bg-white hover:bg-neutral-50 text-[#4a4a4a] border-transparent hover:border-black/30 shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
+                          "class": "w-[32px] h-[32px] rounded-full border-[1.5px] flex items-center justify-center transition-all cursor-pointer bg-white hover:bg-[#0051ff]/10 text-[#4a4a4a] hover:text-[#0051ff] border-transparent hover:border-[#0051ff] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
                         },
                         "text": "",
                         "children": [
@@ -655,8 +658,9 @@
                       {
                         "tag": "button",
                         "attributes": {
+                          "aria-label": "Select layer 1, active",
                           "aria-pressed": "true",
-                          "class": "w-[26px] h-[26px] rounded-full border-[1.5px] text-[11.5px] font-medium flex items-center justify-center transition-colors duration-200 tabular-nums cursor-pointer bg-[#111111] border-[#111111] text-white shadow-[0_1px_4px_rgba(0,0,0,0.22)]",
+                          "class": "w-[32px] h-[32px] rounded-full border-[1.5px] text-[12px] font-medium flex items-center justify-center transition-colors duration-200 tabular-nums cursor-pointer bg-[#111111] border-[#111111] text-white shadow-[0_1px_4px_rgba(0,0,0,0.22)]",
                           "data-active-layer": "true",
                           "tabindex": "0",
                           "title": "Layer 1"
@@ -667,7 +671,8 @@
                       {
                         "tag": "button",
                         "attributes": {
-                          "class": "w-[26px] h-[26px] rounded-full border-[1.5px] border-transparent hover:border-black/30 flex items-center justify-center text-[#555555] hover:text-black hover:bg-black/5 transition-all cursor-pointer",
+                          "aria-label": "Add layer",
+                          "class": "w-[32px] h-[32px] rounded-full border-[1.5px] border-transparent hover:border-[#0051ff] flex items-center justify-center text-[#555555] hover:text-[#0051ff] hover:bg-[#0051ff]/10 transition-all cursor-pointer",
                           "tabindex": "0",
                           "title": "Add Layer"
                         },
@@ -719,6 +724,7 @@
                       {
                         "tag": "button",
                         "attributes": {
+                          "aria-expanded": "false",
                           "aria-label": "Key Mapping Info",
                           "class": "text-[#666666] hover:text-[#222] transition-colors cursor-pointer"
                         },
@@ -782,7 +788,7 @@
                   {
                     "tag": "div",
                     "attributes": {
-                      "class": "mt-[10px] w-[49px] h-[49px]"
+                      "class": "mt-[10px] w-[52px] h-[52px]"
                     },
                     "text": "",
                     "children": []
@@ -790,14 +796,15 @@
                   {
                     "tag": "div",
                     "attributes": {
-                      "class": "absolute top-[28px] right-0 w-[49px] flex flex-col items-end z-30"
+                      "class": "absolute top-[28px] right-0 w-[52px] flex flex-col items-end z-30"
                     },
                     "text": "",
                     "children": [
                       {
                         "tag": "button",
                         "attributes": {
-                          "class": "w-[49px] h-[49px] bg-white rounded-[11px] border-[1.5px] border-transparent hover:border-black/30 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] flex items-center justify-center text-[#333333] transition-all cursor-pointer",
+                          "aria-label": "Open key mapping",
+                          "class": "w-[52px] h-[52px] bg-white rounded-[11px] border-[1.5px] border-transparent hover:border-black/30 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] flex items-center justify-center text-[#222222] transition-all cursor-pointer",
                           "title": "Open Key Mapping"
                         },
                         "text": "",
@@ -806,12 +813,12 @@
                             "tag": "svg",
                             "attributes": {
                               "fill": "none",
-                              "height": "15",
+                              "height": "17",
                               "stroke": "currentColor",
                               "stroke-linecap": "round",
-                              "stroke-width": "1.4",
+                              "stroke-width": "1.7",
                               "viewBox": "0 0 16 16",
-                              "width": "15"
+                              "width": "17"
                             },
                             "text": "",
                             "children": [
@@ -836,7 +843,7 @@
           {
             "tag": "div",
             "attributes": {
-              "class": "absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10"
+              "class": "keymap-centerpiece absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10"
             },
             "text": "",
             "children": [
@@ -917,6 +924,7 @@
                                           {
                                             "tag": "button",
                                             "attributes": {
+                                              "aria-label": "Dial: blank. Click to edit encoder actions",
                                               "class": "w-[39px] h-[39px] rounded-full relative flex items-center justify-center border-[1.5px] transition-all duration-150 cursor-pointer focus:outline-none select-none border-transparent hover:border-[#0051ff] hover:z-10",
                                               "data-drop-slot": "dial-tl",
                                               "title": "Dial: blank"
@@ -1141,6 +1149,8 @@
                                       {
                                         "tag": "button",
                                         "attributes": {
+                                          "aria-label": "Row 1, key 1: unassigned, select to add an action",
+                                          "aria-pressed": "false",
                                           "class": "w-[42px] h-[42px] rounded-[5px] border-[1.5px] flex items-center justify-center transition-all duration-150 cursor-grab active:cursor-grabbing focus:outline-none select-none text-[11.5px] font-medium bg-[#313131] text-[#f3f3f3] border-t-[#3e3e3e] border-l-[#3e3e3e] border-b-[#252525] border-r-[#252525] hover:border-[#0051ff] hover:z-10 active:scale-[0.97]",
                                           "data-drop-slot": "r1c1",
                                           "title": "blank"
@@ -1207,6 +1217,8 @@
                                       {
                                         "tag": "button",
                                         "attributes": {
+                                          "aria-label": "Row 1, key 2: unassigned, select to add an action",
+                                          "aria-pressed": "false",
                                           "class": "w-[42px] h-[42px] rounded-[5px] border-[1.5px] flex items-center justify-center transition-all duration-150 cursor-grab active:cursor-grabbing focus:outline-none select-none text-[11.5px] font-medium bg-[#313131] text-[#f3f3f3] border-t-[#3e3e3e] border-l-[#3e3e3e] border-b-[#252525] border-r-[#252525] hover:border-[#0051ff] hover:z-10 active:scale-[0.97]",
                                           "data-drop-slot": "r1c2",
                                           "title": "blank"
@@ -1273,6 +1285,8 @@
                                       {
                                         "tag": "button",
                                         "attributes": {
+                                          "aria-label": "Row 1, key 3: unassigned, select to add an action",
+                                          "aria-pressed": "false",
                                           "class": "w-[42px] h-[42px] rounded-[5px] border-[1.5px] flex items-center justify-center transition-all duration-150 cursor-grab active:cursor-grabbing focus:outline-none select-none text-[11.5px] font-medium bg-[#313131] text-[#f3f3f3] border-t-[#3e3e3e] border-l-[#3e3e3e] border-b-[#252525] border-r-[#252525] hover:border-[#0051ff] hover:z-10 active:scale-[0.97]",
                                           "data-drop-slot": "r1c3",
                                           "title": "blank"
@@ -1339,6 +1353,8 @@
                                       {
                                         "tag": "button",
                                         "attributes": {
+                                          "aria-label": "Row 2, key 1: unassigned, select to add an action",
+                                          "aria-pressed": "false",
                                           "class": "w-[42px] h-[42px] rounded-[5px] border-[1.5px] flex items-center justify-center transition-all duration-150 cursor-grab active:cursor-grabbing focus:outline-none select-none text-[11.5px] font-medium bg-[#313131] text-[#f3f3f3] border-t-[#3e3e3e] border-l-[#3e3e3e] border-b-[#252525] border-r-[#252525] hover:border-[#0051ff] hover:z-10 active:scale-[0.97]",
                                           "data-drop-slot": "r2c1",
                                           "title": "blank"
@@ -1405,6 +1421,8 @@
                                       {
                                         "tag": "button",
                                         "attributes": {
+                                          "aria-label": "Row 2, key 2: unassigned, select to add an action",
+                                          "aria-pressed": "false",
                                           "class": "w-[42px] h-[42px] rounded-[5px] border-[1.5px] flex items-center justify-center transition-all duration-150 cursor-grab active:cursor-grabbing focus:outline-none select-none text-[11.5px] font-medium bg-[#313131] text-[#f3f3f3] border-t-[#3e3e3e] border-l-[#3e3e3e] border-b-[#252525] border-r-[#252525] hover:border-[#0051ff] hover:z-10 active:scale-[0.97]",
                                           "data-drop-slot": "r2c2",
                                           "title": "blank"
@@ -1471,6 +1489,8 @@
                                       {
                                         "tag": "button",
                                         "attributes": {
+                                          "aria-label": "Row 2, key 3: unassigned, select to add an action",
+                                          "aria-pressed": "false",
                                           "class": "w-[42px] h-[42px] rounded-[5px] border-[1.5px] flex items-center justify-center transition-all duration-150 cursor-grab active:cursor-grabbing focus:outline-none select-none text-[11.5px] font-medium bg-[#313131] text-[#f3f3f3] border-t-[#3e3e3e] border-l-[#3e3e3e] border-b-[#252525] border-r-[#252525] hover:border-[#0051ff] hover:z-10 active:scale-[0.97]",
                                           "data-drop-slot": "r2c3",
                                           "title": "blank"
@@ -1537,6 +1557,8 @@
                                       {
                                         "tag": "button",
                                         "attributes": {
+                                          "aria-label": "Row 3, key 1: unassigned, select to add an action",
+                                          "aria-pressed": "false",
                                           "class": "w-[42px] h-[42px] rounded-[5px] border-[1.5px] flex items-center justify-center transition-all duration-150 cursor-grab active:cursor-grabbing focus:outline-none select-none text-[11.5px] font-medium bg-[#313131] text-[#f3f3f3] border-t-[#3e3e3e] border-l-[#3e3e3e] border-b-[#252525] border-r-[#252525] hover:border-[#0051ff] hover:z-10 active:scale-[0.97]",
                                           "data-drop-slot": "r3c1",
                                           "title": "blank"
@@ -1603,6 +1625,8 @@
                                       {
                                         "tag": "button",
                                         "attributes": {
+                                          "aria-label": "Row 3, key 2: unassigned, select to add an action",
+                                          "aria-pressed": "false",
                                           "class": "w-[42px] h-[42px] rounded-[5px] border-[1.5px] flex items-center justify-center transition-all duration-150 cursor-grab active:cursor-grabbing focus:outline-none select-none text-[11.5px] font-medium bg-[#313131] text-[#f3f3f3] border-t-[#3e3e3e] border-l-[#3e3e3e] border-b-[#252525] border-r-[#252525] hover:border-[#0051ff] hover:z-10 active:scale-[0.97]",
                                           "data-drop-slot": "r3c2",
                                           "title": "blank"
@@ -1669,6 +1693,8 @@
                                       {
                                         "tag": "button",
                                         "attributes": {
+                                          "aria-label": "Row 3, key 3: unassigned, select to add an action",
+                                          "aria-pressed": "false",
                                           "class": "w-[42px] h-[42px] rounded-[5px] border-[1.5px] flex items-center justify-center transition-all duration-150 cursor-grab active:cursor-grabbing focus:outline-none select-none text-[11.5px] font-medium bg-[#313131] text-[#f3f3f3] border-t-[#3e3e3e] border-l-[#3e3e3e] border-b-[#252525] border-r-[#252525] hover:border-[#0051ff] hover:z-10 active:scale-[0.97]",
                                           "data-drop-slot": "r3c3",
                                           "title": "blank"
@@ -1743,9 +1769,19 @@
                     ]
                   },
                   {
+                    "tag": "p",
+                    "attributes": {
+                      "aria-live": "polite",
+                      "class": "mt-3 min-h-[18px] text-center text-[12px] leading-[1.4] text-[#666666] dark:text-[#a1a1aa]"
+                    },
+                    "text": "Select a key to choose its action",
+                    "children": []
+                  },
+                  {
                     "tag": "button",
                     "attributes": {
-                      "class": "mt-[15px] h-[28px] w-[124px] justify-center px-[12px] bg-white hover:bg-neutral-50 rounded-full border-[1.5px] border-transparent hover:border-black/30 shadow-[0_1px_3px_rgba(0,0,0,0.06)] flex items-center gap-[6px] text-[#3a3a3a] text-[11px] font-medium transition-all cursor-pointer"
+                      "aria-label": "Desktop simulation off",
+                      "class": "mt-3 min-h-[36px] min-w-[140px] justify-center px-3 bg-white hover:bg-neutral-50 rounded-full border-[1.5px] border-transparent hover:border-black/30 shadow-[0_1px_3px_rgba(0,0,0,0.06)] flex items-center gap-[7px] text-[#3a3a3a] text-[12px] font-medium transition-all cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0051ff]"
                     },
                     "text": "",
                     "children": [
@@ -1772,15 +1808,17 @@
           {
             "tag": "div",
             "attributes": {
-              "class": "px-[27px] pb-[24px] flex items-start"
+              "class": "keymap-tip px-4 pb-4 sm:px-[27px] sm:pb-[24px] flex items-start"
             },
             "text": "",
             "children": [
               {
-                "tag": "div",
+                "tag": "button",
                 "attributes": {
-                  "class": "flex items-start gap-[10px] cursor-pointer group h-[54px] shrink-0",
-                  "title": "Click for next tip"
+                  "aria-label": "Next tip. Current tip: Actions can contain other actions or smart-actions",
+                  "class": "flex items-start gap-[10px] cursor-pointer group h-[54px] shrink-0 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0051ff]",
+                  "title": "Show next tip",
+                  "type": "button"
                 },
                 "text": "",
                 "children": [
@@ -1820,7 +1858,7 @@
                   {
                     "tag": "div",
                     "attributes": {
-                      "class": "text-[#a3a3a3] text-[11px] leading-[1.35] font-normal"
+                      "class": "text-[#707070] dark:text-[#a1a1aa] text-[12px] leading-[1.45] font-normal"
                     },
                     "text": "",
                     "children": [

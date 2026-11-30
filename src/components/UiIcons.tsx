@@ -7,7 +7,9 @@ export function IsometricKeyIcon({
   type: 'B' | 'A' | 'MA' | 'S';
   active: boolean;
 }) {
-  const strokeColor = active ? '#000000' : '#4a4a4a';
+  const strokeColor = active
+    ? 'var(--mapping-icon-active-color, #ffffff)'
+    : 'var(--mapping-icon-idle-color, #4a4a4a)';
 
   if (type === 'MA') {
     return (
@@ -26,14 +28,14 @@ export function IsometricKeyIcon({
         />
         <path
           d="M14 4.2L22.5 8.7L14 13.2L5.5 8.7L14 4.2Z"
-          fill={active ? '#0051ff' : 'white'}
+          fill={active ? '#0051ff' : 'var(--mapping-icon-face-color, #ffffff)'}
           stroke={strokeColor}
           strokeWidth="1.2"
           strokeLinejoin="round"
         />
         <path
           d="M5.5 8.7V10.9L14 15.4L22.5 10.9V8.7"
-          fill={active ? '#0051ff' : 'white'}
+          fill={active ? '#0051ff' : 'var(--mapping-icon-face-color, #ffffff)'}
           stroke={strokeColor}
           strokeWidth="1.2"
           strokeLinejoin="round"

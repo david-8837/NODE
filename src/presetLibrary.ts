@@ -106,6 +106,7 @@ export type CustomItemsByTab = Record<Exclude<MappingTabId, 'Basic'>, BasicTileI
 
 export interface PresetItem {
   id: string;
+  iconAsset: string;
   title: string;
   description: string;
   author: string;
@@ -282,8 +283,33 @@ export const PRESET_SINGLE_MODIFIERS = new Set([
 export function formatPresetSequence(sequence: string, os: 'mac' | 'win'): string {
   return sequence
     .split('+')
-    .map((key) => key === 'Mod' ? (os === 'mac' ? 'Cmd' : 'Ctrl') : key)
+    .map((key) => {
+      if (key === 'Mod') return os === 'mac' ? 'Cmd' : 'Ctrl';
+      if (key === 'Alt' && os === 'mac') return 'Option';
+      return key;
+    })
     .join(' + ');
+}
+
+export function getPresetActionKeys(
+  action: { keys: string; macKeys?: string; winKeys?: string },
+  os: 'mac' | 'win'
+): string {
+  return os === 'mac' ? (action.macKeys ?? action.keys) : (action.winKeys ?? action.keys);
+}
+
+export function getPresetActionName(action: { name: string; macName?: string }, os: 'mac' | 'win'): string {
+  return os === 'mac' ? (action.macName ?? action.name) : action.name;
+}
+
+export function getPresetMultiKeys(
+  multi: { onTap: string; doubleTap: string; macOnTap?: string; macDoubleTap?: string; winOnTap?: string; winDoubleTap?: string },
+  os: 'mac' | 'win'
+): { onTap: string; doubleTap: string } {
+  return {
+    onTap: os === 'mac' ? (multi.macOnTap ?? multi.onTap) : (multi.winOnTap ?? multi.onTap),
+    doubleTap: os === 'mac' ? (multi.macDoubleTap ?? multi.doubleTap) : (multi.winDoubleTap ?? multi.doubleTap),
+  };
 }
 
 export function isPresetShortcut(sequence: string): boolean {
@@ -356,7 +382,8 @@ export function buildPresetLibrary(os: 'mac' | 'win'): PresetItem[] {
 
       const itemId = `preset-${preset.id}-${slot}`;
       const iconId = action.iconId ?? 'sparkles';
-      const shortName = PRESET_MACROPAD_LABELS[action.name] ?? action.name;
+      const actionName = getPresetActionName(action, os);
+      const shortName = PRESET_MACROPAD_LABELS[actionName] ?? actionName;
       let actionType: KeyAssignment['actionType'];
       let label: string;
       let binding: string;
@@ -365,11 +392,12 @@ export function buildPresetLibrary(os: 'mac' | 'win'): PresetItem[] {
       if (action.multi) {
         actionType = 'Multi-step action';
         label = shortName;
-        const onTap = formatPresetSequence(action.multi.onTap, os);
-        const doubleTap = action.multi.doubleTap
-          ? formatPresetSequence(action.multi.doubleTap, os)
+        const multiKeys = getPresetMultiKeys(action.multi, os);
+        const onTap = formatPresetSequence(multiKeys.onTap, os);
+        const doubleTap = multiKeys.doubleTap
+          ? formatPresetSequence(multiKeys.doubleTap, os)
           : '';
-        binding = `${action.name} (onTap: ${onTap}${doubleTap ? `, doubleTap: ${doubleTap}` : ''})`;
+        binding = `${actionName} (onTap: ${onTap}${doubleTap ? `, doubleTap: ${doubleTap}` : ''})`;
         execution = {
           kind: 'multi',
           gestures: {
@@ -378,12 +406,15 @@ export function buildPresetLibrary(os: 'mac' | 'win'): PresetItem[] {
           },
         };
         actionItems['Multi-A'].push(
-          makePresetActionItem(itemId, action.name, binding, iconId, execution)
+          makePresetActionItem(itemId, actionName, binding, iconId, execution)
         );
       } else {
-        execution = getPresetExecution(action.keys, os);
-        if (isPresetShortcut(action.keys)) {
-          const lowerName = action.name.toLowerCase();
+        const actionKeys = getPresetActionKeys(action, os);
+        execution = action.inputText
+          ? { kind: 'text' as const, value: actionKeys }
+          : getPresetExecution(actionKeys, os);
+        if (!action.inputText && isPresetShortcut(actionKeys)) {
+          const lowerName = actionName.toLowerCase();
           const isSmartAction =
             lowerName.includes('prompt') ||
             lowerName.includes('ai') ||
@@ -392,14 +423,16 @@ export function buildPresetLibrary(os: 'mac' | 'win'): PresetItem[] {
             lowerName.includes('instruction');
           actionType = isSmartAction ? 'Smart Action' : 'Shortcut';
           label = shortName;
-          binding = `${action.name} (${formatPresetSequence(action.keys, os)})`;
+          binding = `${actionName} (${formatPresetSequence(actionKeys, os)})`;
           actionItems[isSmartAction ? 'Smart-A' : 'Action'].push(
-            makePresetActionItem(itemId, action.name, binding, iconId, execution)
+            makePresetActionItem(itemId, actionName, binding, iconId, execution)
           );
         } else {
           actionType = 'Basic input';
-          label = action.keys.length <= 3 ? action.keys.toUpperCase() : action.keys;
-          binding = `${action.name} (${action.keys})`;
+          label = action.inputText
+            ? shortName
+            : actionKeys.length <= 3 ? actionKeys.toUpperCase() : actionKeys;
+          binding = `${actionName} (${actionKeys})`;
         }
       }
 
@@ -417,16 +450,20 @@ export function buildPresetLibrary(os: 'mac' | 'win'): PresetItem[] {
     const encoderActions = Object.fromEntries(
       (['cw', 'press', 'ccw'] as const).map((direction) => {
         const action = preset.dial[direction];
+        const actionKeys = getPresetActionKeys(action, os);
         return [direction, {
           label: PRESET_DIAL_LABELS[action.name] ?? formatEncoderShortLabel(action.name),
-          binding: `${action.name} (${formatPresetSequence(action.keys, os)})`,
-          execution: getPresetExecution(action.keys, os),
+          binding: `${action.name} (${formatPresetSequence(actionKeys, os)})`,
+          execution: action.inputText
+            ? { kind: 'text' as const, value: actionKeys }
+            : getPresetExecution(actionKeys, os),
         }];
       })
     ) as Record<EncoderSubActionId, EncoderSubBinding>;
 
     return {
       id: preset.id,
+      iconAsset: `/preset-icons/${preset.id}.svg`,
       title: preset.title,
       description: preset.description,
       author: preset.author,

@@ -34,6 +34,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   onNavTabClick,
   onHideToTray,
 }) => {
+  const isWindowsDesktop =
+    window.electronAPI?.isElectron && window.electronAPI.platform === 'win32';
+
   return (
     <motion.header
       {...getEntranceMotionProps(entrancePhase, {
@@ -42,7 +45,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         offsetY: -12,
         initialScale: 0.99,
       })}
-      className="h-[38px] w-full bg-[#000000] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-[18px] shrink-0 z-40"
+      className="app-header relative h-[38px] w-full bg-[#000000] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-[18px] shrink-0 z-40"
+      style={{
+        WebkitAppRegion: isWindowsDesktop ? 'drag' : 'no-drag',
+      } as React.CSSProperties}
     >
       {/* Left Zone: Brand Logo + Undo/Redo */}
       <div className="flex items-center gap-[22px] shrink-0 min-w-[140px]">
@@ -64,7 +70,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               title="Undo"
               className={`w-5 h-5 flex items-center justify-center rounded transition-colors cursor-pointer ${
                 canUndo
-                  ? 'text-[#b0b0b0] hover:text-white'
+                  ? 'text-[#b0b0b0] hover:text-[#60a5fa] hover:bg-[#0051ff]/15'
                   : 'text-[#6c6c6c] hover:text-[#909090]'
               }`}
             >
@@ -88,7 +94,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               title="Redo"
               className={`w-5 h-5 flex items-center justify-center rounded transition-colors cursor-pointer ${
                 canRedo
-                  ? 'text-[#b0b0b0] hover:text-white'
+                  ? 'text-[#b0b0b0] hover:text-[#60a5fa] hover:bg-[#0051ff]/15'
                   : 'text-[#6c6c6c] hover:text-[#909090]'
               }`}
             >
@@ -111,13 +117,14 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       </div>
 
       {/* Center Zone: Keymap | Preset | Settings */}
-      <nav className="justify-self-center flex items-center gap-[28px] text-[12.5px] tracking-[0.01em] whitespace-nowrap shrink-0">
+      <nav aria-label="Main navigation" className="justify-self-center flex items-center gap-[28px] text-[12.5px] tracking-[0.01em] whitespace-nowrap shrink-0">
         {(['Keymap', 'Preset', 'Settings'] as const).map((tab) => {
           const isActive = activeNav === tab;
           return (
             <button
               key={tab}
               onClick={() => onNavTabClick(tab)}
+              aria-current={isActive ? 'page' : undefined}
               className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isActive
                   ? 'text-white font-semibold'
@@ -131,7 +138,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       </nav>
 
       {/* Right Zone: Device Connection Status & Hide to Tray */}
-      <div className="flex items-center gap-[8px] justify-self-end">
+      <div
+        className={`app-header-controls ${isWindowsDesktop ? 'fixed right-[22px] top-[5px]' : 'absolute right-[18px] top-1/2 -translate-y-1/2'} flex items-center gap-[8px]`}
+      >
         <button
           type="button"
           onClick={onToggleDeviceConnection}

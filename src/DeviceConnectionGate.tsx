@@ -31,6 +31,14 @@ const STATUS_COPY: Record<QmkViaStatus['state'], { label: string; detail: string
   },
 };
 
+const STATUS_HEADING: Record<QmkViaStatus['state'], string> = {
+  searching: 'Connect your Micro Pad to continue.',
+  connecting: 'Connect your Micro Pad to continue.',
+  connected: 'Connected',
+  disconnected: 'Connect your Micro Pad to continue.',
+  unavailable: 'USB access is unavailable here',
+};
+
 /**
  * Grey/white illustration matching the home-screen MacropadDevice: tall rounded
  * shell, inset plate, status light above the keys and dial at the top right.
@@ -106,6 +114,7 @@ export default function DeviceConnectionGate({ status, onRetry }: DeviceConnecti
   return (
     <div
       data-testid="device-connection-gate"
+      aria-busy={busy}
       className="fixed inset-0 z-[9999] flex flex-col bg-[#f4f4f4]"
     >
       {/* Sleek native titlebar integrating seamlessly with Electron's titleBarOverlay */}
@@ -123,7 +132,7 @@ export default function DeviceConnectionGate({ status, onRetry }: DeviceConnecti
         <MicroPadIllustration active={status.state === 'connected'} />
 
         <h1 className="mt-7 text-[22px] font-semibold tracking-[-0.01em] text-[#111318]">
-          Connect your Micro Pad to continue.
+          {STATUS_HEADING[status.state]}
         </h1>
 
         <div className="mt-3 flex items-center gap-2" role="status" aria-live="polite">
@@ -140,16 +149,22 @@ export default function DeviceConnectionGate({ status, onRetry }: DeviceConnecti
           <span className="text-[13.5px] font-medium text-[#344054]">{copy.label}</span>
         </div>
 
-        <p className="mt-1.5 max-w-[380px] text-[12.5px] leading-[1.55] text-[#667085]">
+        <p className="mt-1.5 max-w-[420px] text-[14px] leading-[1.55] text-[#505b6b]">
           {status.error ? status.error : copy.detail}
         </p>
+
+        {status.state === 'unavailable' && (
+          <p className="mt-2 max-w-[420px] text-[12.5px] leading-[1.55] text-[#667085]">
+            For browser access, open NODE studio in Chrome or Edge over HTTPS or localhost.
+          </p>
+        )}
 
         <button
           type="button"
           onClick={() => { void handleRetry(); }}
           disabled={busy}
           data-testid="device-gate-retry"
-          className="mt-6 min-w-[190px] rounded-full bg-[#111111] hover:bg-[#222222] px-7 py-[11px] text-[13.5px] font-medium text-white transition-all duration-150 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer"
+          className="mt-6 min-h-[44px] min-w-[190px] rounded-full bg-[#111111] hover:bg-[#222222] px-7 py-[11px] text-[14px] font-medium text-white transition-all duration-150 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#0051ff] disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer"
         >
           {busy ? 'Checking…' : 'Retry Connection'}
         </button>

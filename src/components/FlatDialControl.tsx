@@ -27,6 +27,7 @@ export function FlatDialControl({
     <button
       data-drop-slot={GRID_MACRO_ENCODER_SLOT}
       onClick={onClick}
+      aria-label={`${title}. Click to edit encoder actions`}
       title={title}
       className={`w-[39px] h-[39px] rounded-full relative flex items-center justify-center border-[1.5px] transition-all duration-150 cursor-pointer focus:outline-none select-none ${
         isRedGlow

@@ -81,7 +81,12 @@ test.describe('NODE Studio Configurator Connected Flow E2E', () => {
 
     // Shipped preset cards render
     await expect(page.getByText('VS Code', { exact: false }).first()).toBeVisible();
-    await expect(page.getByText('GitHub & Git Dev', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText('Git Terminal Workflow', { exact: false }).first()).toBeVisible();
+    const presetImages = page.locator('[data-preset-icon] img');
+    await expect(presetImages).toHaveCount(22);
+    await expect.poll(() => presetImages.evaluateAll((images) =>
+      images.every((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0)
+    )).toBe(true);
   });
 
   test('navigates to Settings screen and inspects application switches', async ({ page }) => {

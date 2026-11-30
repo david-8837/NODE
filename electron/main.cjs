@@ -692,6 +692,9 @@ function startPersistenceSmokeTest() {
 
 function createWindow() {
   const bounds = getInitialWindowBounds();
+  const isWindowedSmokeTest = isVisualSmokeTest() || isPersistenceSmokeTest();
+  const useFullscreenFramelessWindow =
+    process.platform === 'win32' && !isWindowedSmokeTest;
   if (isVisualSmokeTest()) {
     const workArea = screen.getPrimaryDisplay().workAreaSize;
     bounds.width = Math.min(1100, Math.max(640, workArea.width - 32));
@@ -703,14 +706,21 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     ...bounds,
     center: true,
+    ...(useFullscreenFramelessWindow
+      ? { frame: false, fullscreen: true }
+      : {}),
     backgroundColor: '#0a0a0a',
     title: 'NODE studio',
-    titleBarStyle: 'hidden',
-    titleBarOverlay: {
-      color: '#0e0e0e',
-      symbolColor: '#ffffff',
-      height: 38,
-    },
+    ...(!useFullscreenFramelessWindow
+      ? {
+          titleBarStyle: 'hidden',
+          titleBarOverlay: {
+            color: '#0e0e0e',
+            symbolColor: '#ffffff',
+            height: 38,
+          },
+        }
+      : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       nodeIntegration: false,

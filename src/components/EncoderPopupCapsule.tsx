@@ -58,7 +58,7 @@ export function EncoderPopupCapsule({
       }}
       className={`absolute top-[11px] ${
         side === 'left' ? 'right-[calc(100%+7px)]' : 'left-[calc(100%+7px)]'
-      } h-[58px] px-[6px] rounded-full bg-[#e2e2e2] shadow-[0_3px_12px_rgba(0,0,0,0.08)] border border-black/[0.03] flex items-center gap-[6px] z-30`}
+      } h-[58px] px-[6px] rounded-full bg-[#e2e2e2] dark:bg-[#1f1f23] shadow-[0_3px_12px_rgba(0,0,0,0.08)] dark:shadow-[0_6px_20px_rgba(0,0,0,0.55)] border border-black/[0.03] dark:border-white/10 flex items-center gap-[6px] z-30`}
     >
       {items.map((item) => {
         const subData = actions[item.id];
@@ -85,7 +85,7 @@ export function EncoderPopupCapsule({
                   className={`absolute -top-[36px] left-1/2 -translate-x-1/2 h-[27px] px-[13px] rounded-full flex items-center justify-center text-[11px] font-medium whitespace-nowrap pointer-events-none z-40 transition-colors ${
                     isDisallowedDrag
                       ? 'bg-[#ef4444] text-white shadow-[0_2px_10px_rgba(239,68,68,0.5)]'
-                      : 'bg-white shadow-[0_2px_8px_rgba(0,0,0,0.07)] text-[#555555]'
+                      : 'bg-white dark:bg-[#323236] border border-transparent dark:border-white/10 shadow-[0_2px_8px_rgba(0,0,0,0.07)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.45)] text-[#555555] dark:text-[#e4e4e7]'
                   }`}
                 >
                   {isDisallowedDrag ? 'Cannot assign here' : subData.binding}

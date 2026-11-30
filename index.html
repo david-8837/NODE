@@ -26,17 +26,10 @@
     })();
   </script>
   <style>
-    /* Leave room for Electron's native Windows caption buttons and make the
-       existing top bar draggable without blocking its interactive controls. */
+    /* Keep the custom app header draggable in the frameless Windows app while
+       leaving its buttons interactive. */
     html.electron-windows-shell #root > div > header {
       -webkit-app-region: drag;
-    }
-
-    /* The header keeps an 18px gutter, so this preserves the existing 146px
-       caption-button clearance without shifting the centered navigation. */
-    html.electron-windows-shell #root > div > header > button,
-    html.electron-windows-shell #root > div > header > div:last-child {
-      margin-right: 128px;
     }
 
     html.electron-windows-shell #root > div > header :is(button, input, select, a, [role='button']) {

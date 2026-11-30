@@ -231,6 +231,9 @@ export function KeycapButton({
     !iconId && !customLegend && (!label || label === '—' || binding === 'blank');
   const isMultiWordCustom = !iconId && !isEmpty && displayLabel.length > 4;
   const activeKeycapColor = keycapColor || color;
+  const controlName = slotId === 'dial-tl'
+    ? 'Encoder'
+    : slotId.replace(/^r(\d)c(\d)$/, 'Row $1, key $2');
   const entranceProps =
     entranceIndex === undefined
       ? {}
@@ -245,6 +248,8 @@ export function KeycapButton({
       data-drop-slot={slotId}
       onPointerDown={onPointerDown}
       onClick={onClick}
+      aria-label={`${controlName}${displayLabel ? `, ${displayLabel}` : ''}: ${isEmpty ? 'unassigned, select to add an action' : binding || 'assigned action'}`}
+      aria-pressed={selected}
       onMouseEnter={() => onHoverSlot?.(slotId)}
       onMouseLeave={() => onHoverSlot?.(null)}
       title={binding}

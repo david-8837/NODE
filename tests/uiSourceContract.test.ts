@@ -43,7 +43,7 @@ describe('Production React source regression checks', () => {
     expect(viteConfig).toContain("base: './'");
     expect(htmlContent).toContain("desktopApi?.isElectron");
     expect(htmlContent).toContain("desktopApi.platform === 'win32'");
-    expect(htmlContent).toContain('margin-right: 128px');
+    expect(electronMain).toContain('frame: false, fullscreen: true');
     expect(htmlContent).not.toContain('padding-right: 146px');
     expect(htmlContent).toContain('-webkit-app-region: drag');
     expect(htmlContent).toContain('-webkit-app-region: no-drag');
@@ -148,7 +148,7 @@ describe('Production React source regression checks', () => {
     expect(appSource).toContain('grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]');
     expect(appSource).toContain('justify-self-center flex items-center gap-[28px]');
     expect(appSource).toContain('justify-self-end transition-colors cursor-pointer');
-    expect(htmlContent).toContain('margin-right: 128px');
+    expect(htmlContent).not.toContain('margin-right: 128px');
     expect(htmlContent).not.toContain('padding-right: 146px');
   });
 
@@ -253,13 +253,13 @@ describe('Production React source regression checks', () => {
     expect(appSource).not.toContain('Creator Micro 2');
   });
 
-  it('uses a responsive four/five-column preset grid without visible scrollbar chrome', () => {
+  it('uses a responsive four/five-column preset grid with a visible scrollbar', () => {
     expect(appSource).toContain('data-preset-screen');
     expect(appSource).toContain('max-w-[1440px]');
     expect(appSource).toContain('xl:grid-cols-4');
     expect(appSource).toContain('2xl:grid-cols-5');
-    expect(appStyles).toMatch(/\.preset-screen-scroll\s*\{[^}]*scrollbar-width:\s*none/s);
-    expect(appStyles).toMatch(/\.preset-screen-scroll::-webkit-scrollbar\s*\{[^}]*display:\s*none/s);
+    expect(appStyles).toMatch(/\.preset-screen-scroll\s*\{[^}]*scrollbar-width:\s*thin/s);
+    expect(appStyles).toMatch(/\.preset-screen-scroll::-webkit-scrollbar\s*\{[^}]*width:\s*8px/s);
   });
 
   it('includes the required Creator and Power-User presets in the production React app', () => {

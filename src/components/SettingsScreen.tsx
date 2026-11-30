@@ -71,10 +71,16 @@ export function SettingsScreen({
       animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
       exit={{ opacity: 0, scale: 1.01, filter: 'blur(4px)' }}
       transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
-      className="flex-1 flex flex-col justify-between items-center w-full px-4 overflow-y-auto bg-[#efefef] dark:bg-[#121214] transition-colors duration-200"
+      className="settings-screen flex-1 flex flex-col justify-between items-center w-full px-4 overflow-y-auto bg-[#efefef] dark:bg-[#121214] transition-colors duration-200"
     >
-      <div className="flex-1 flex items-center justify-center w-full">
-        <div className="w-full max-w-[662px] grid grid-cols-1 md:grid-cols-2 gap-[14px] items-start my-8">
+      <div className="flex-1 flex items-start justify-center w-full">
+        <div className="w-full max-w-[1000px] my-8">
+          <header className="mb-6">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0051ff] dark:text-[#7da5ff]">NODE studio</p>
+            <h1 className="mt-2 text-[27px] font-semibold tracking-[-0.025em] text-[#222222] dark:text-[#f4f4f5]">Settings</h1>
+            <p className="mt-2 text-[14px] leading-[1.5] text-[#626262] dark:text-[#a1a1aa]">Manage the app, device behavior, updates, and support.</p>
+          </header>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
           <div className="flex flex-col gap-[12px]">
             <div className="bg-[#e3e3e3] dark:bg-[#18181b] dark:border dark:border-white/10 rounded-[16px] px-[16px] py-[14px]">
               <h2 className="text-[13.5px] font-medium text-[#4a4a4a] dark:text-[#f4f4f5] mb-[8px]">
@@ -110,6 +116,7 @@ export function SettingsScreen({
                         type="button"
                         onClick={() => void handleCheckAppUpdate()}
                         disabled={appUpdateCheckPending}
+                        data-settings-hover="blue"
                         title="Check GitHub for application updates"
                         className="px-[8px] py-[2px] rounded-full bg-white hover:bg-[#0051ff] text-[9.5px] font-medium text-[#444444] hover:text-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors cursor-pointer disabled:opacity-50"
                       >
@@ -263,7 +270,7 @@ export function SettingsScreen({
                           className={`px-[8px] h-[21px] rounded-full text-[10px] font-medium transition-colors cursor-pointer ${
                             active
                               ? 'bg-[#111111] dark:bg-white text-white dark:text-black'
-                              : 'bg-white/80 dark:bg-[#27272a] text-[#555555] dark:text-neutral-300 hover:bg-white dark:hover:bg-[#323236]'
+                              : 'bg-white/80 dark:bg-[#27272a] text-[#555555] dark:text-neutral-300 hover:bg-[#0051ff] hover:text-white'
                           }`}
                         >
                           {mins === 0 ? 'Off' : `${mins}m`}
@@ -292,6 +299,7 @@ export function SettingsScreen({
                     type="button"
                     key={label}
                     onClick={() => void handleOpenSupportLink(key, label)}
+                    data-settings-hover="blue"
                     className="w-full h-[27px] rounded-full bg-white dark:bg-[#27272a] hover:bg-[#0051ff] dark:hover:bg-[#0051ff] text-[10.5px] font-medium text-[#444444] dark:text-neutral-200 hover:text-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors cursor-pointer"
                   >
                     {label}
@@ -300,7 +308,7 @@ export function SettingsScreen({
               </div>
             </div>
 
-            <div className="bg-[#f2e4c6] dark:bg-[#2d2212] dark:border dark:border-amber-800/40 rounded-[16px] px-[16px] py-[14px]">
+            <div className="bg-[#f2e4c6] dark:bg-[#18181b] dark:border dark:border-amber-500/30 rounded-[16px] px-[16px] py-[14px]">
               <div className="flex items-center gap-[7px] text-[#e09100] dark:text-amber-400 text-[13.5px] font-medium mb-[12px]">
                 <WarningTriangleIcon color="#e09100" />
                 <span>Device update</span>
@@ -310,8 +318,9 @@ export function SettingsScreen({
                   type="button"
                   onClick={() => void handleCheckFirmwareUpdate()}
                   disabled={firmwareCheckPending || firmwareAutoFlashPending}
+                  data-settings-hover="blue"
                   title="Checks the published firmware release feed; it does not flash the device"
-                  className="w-full h-[27px] rounded-full bg-white dark:bg-[#3d2e18] hover:bg-[#f59e0b] dark:hover:bg-[#f59e0b] disabled:opacity-50 text-[10.5px] font-medium text-[#444444] dark:text-neutral-200 hover:text-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors cursor-pointer disabled:cursor-wait"
+                  className="w-full h-[27px] rounded-full bg-white dark:bg-[#222225] hover:bg-[#0051ff] dark:hover:bg-[#0051ff] disabled:opacity-50 text-[10.5px] font-medium text-[#444444] dark:text-neutral-200 hover:text-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors cursor-pointer disabled:cursor-wait"
                 >
                   {firmwareCheckPending ? 'Checking firmware…' : 'Check firmware update'}
                 </button>
@@ -320,8 +329,9 @@ export function SettingsScreen({
                     type="button"
                     onClick={() => void handleOneClickFirmwareUpdate()}
                     disabled={firmwareAutoFlashPending || firmwareCheckPending}
+                    data-settings-hover="blue"
                     title="Downloads the latest firmware .uf2 from GitHub, enters RP2040 BOOTSEL mode, and flashes automatically"
-                    className="w-full h-[27px] rounded-full bg-white dark:bg-[#3d2e18] hover:bg-[#f59e0b] dark:hover:bg-[#f59e0b] disabled:opacity-50 text-[10.5px] font-medium text-[#444444] dark:text-neutral-200 hover:text-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors cursor-pointer disabled:cursor-wait"
+                    className="w-full h-[27px] rounded-full bg-white dark:bg-[#222225] hover:bg-[#0051ff] dark:hover:bg-[#0051ff] disabled:opacity-50 text-[10.5px] font-medium text-[#444444] dark:text-neutral-200 hover:text-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors cursor-pointer disabled:cursor-wait"
                   >
                     {firmwareAutoFlashPending ? 'Flashing firmware…' : 'One-click firmware update'}
                   </button>
@@ -329,7 +339,7 @@ export function SettingsScreen({
               </div>
             </div>
 
-            <div className="bg-[#efc8c8] dark:bg-[#2e1316] dark:border dark:border-red-900/50 rounded-[16px] px-[16px] py-[14px]">
+            <div className="bg-[#efc8c8] dark:bg-[#18181b] dark:border dark:border-red-500/30 rounded-[16px] px-[16px] py-[14px]">
               <div className="flex items-center gap-[7px] text-[#e01b24] dark:text-red-400 text-[13.5px] font-medium mb-[12px]">
                 <WarningTriangleIcon color="#e01b24" />
                 <span>Danger zone</span>
@@ -338,21 +348,24 @@ export function SettingsScreen({
                 <button
                   type="button"
                   onClick={handleResetLocalConfig}
-                  className="w-full h-[27px] rounded-full bg-white dark:bg-[#3f191d] hover:bg-[#e01b24] dark:hover:bg-[#e01b24] text-[10.5px] font-medium text-[#444444] dark:text-neutral-200 hover:text-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors cursor-pointer"
+                  data-settings-hover="blue"
+                  className="w-full h-[27px] rounded-full bg-white dark:bg-[#222225] hover:bg-[#0051ff] dark:hover:bg-[#0051ff] text-[10.5px] font-medium text-[#444444] dark:text-neutral-200 hover:text-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors cursor-pointer"
                 >
                   Reset local config
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleAdvanceFlash()}
+                  data-settings-hover="blue"
                   title="Copies a validated RP2040 UF2 to an already-mounted RPI-RP2 BOOTSEL drive in the desktop app"
-                  className="w-full h-[27px] rounded-full bg-white dark:bg-[#3f191d] hover:bg-[#e01b24] dark:hover:bg-[#e01b24] text-[10.5px] font-medium text-[#444444] dark:text-neutral-200 hover:text-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors cursor-pointer"
+                  className="w-full h-[27px] rounded-full bg-white dark:bg-[#222225] hover:bg-[#0051ff] dark:hover:bg-[#0051ff] text-[10.5px] font-medium text-[#444444] dark:text-neutral-200 hover:text-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors cursor-pointer"
                 >
                   Advance flash
                 </button>
               </div>
             </div>
           </div>
+        </div>
         </div>
       </div>
 

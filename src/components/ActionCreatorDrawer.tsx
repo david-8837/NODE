@@ -172,7 +172,7 @@ export function ActionCreatorDrawer({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.26, ease: 'easeInOut' }}
-      className="flex-1 flex flex-col overflow-y-auto px-[15px] pt-[18px] pb-[16px] relative"
+      className="action-creator-drawer flex-1 flex flex-col overflow-y-auto px-[15px] pt-[18px] pb-[16px] relative"
     >
       {/* Top Header: <- (left) | Title (i) (center) */}
       <div className="flex items-center justify-between shrink-0 mb-[16px] relative">

@@ -7,14 +7,14 @@ const expectedPresetIds = [
   'vscode', 'github', 'terminal', 'docker', 'chrome_devtools', 'photoshop',
   'illustrator', 'premiere', 'aftereffects', 'davinci', 'blender', 'figma',
   'framer', 'canva', 'audacity', 'affinity', 'excel', 'word', 'powerpoint',
-  'notion', 'slack', 'zoom', 'obs', 'discord', 'spotify', 'windows', 'chatgpt',
+  'notion', 'slack', 'zoom', 'obs', 'discord', 'spotify', 'windows', 'chatgpt', 'codex',
 ];
 
 describe('production preset catalog', () => {
-  it('preserves all 27 shipped presets with nine key assignments and three dial actions', () => {
+  it('preserves all 28 shipped presets with nine key assignments and three dial actions', () => {
     expect(PRESET_CATALOG.map(({ id }) => id)).toEqual(expectedPresetIds);
     const presets = buildPresetLibrary('win');
-    expect(presets).toHaveLength(27);
+    expect(presets).toHaveLength(28);
 
     for (const preset of presets) {
       expect(Object.keys(preset.layerKeymap).sort()).toEqual(

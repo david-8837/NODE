@@ -3,7 +3,7 @@
   "description": "Hardware keymap, layer, profile, and macro configuration studio for the Grid Macro 1 macropad (3x3 key matrix + 1 rotary encoder).",
   "author": "NODE studio",
   "private": true,
-  "version": "1.1.24",
+  "version": "1.1.26",
   "type": "module",
   "engines": {
     "node": ">=22.0.0"
@@ -29,6 +29,7 @@
     "build:win": "npm run build:blur:win && npm run build && electron-builder --win --publish never"
   },
   "dependencies": {
+    "@fortawesome/free-brands-svg-icons": "^7.3.1",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "koffi": "^3.3.8",
@@ -36,6 +37,7 @@
     "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "simple-icons": "^16.38.1",
     "vite": "^8.3.0"
   },
   "devDependencies": {

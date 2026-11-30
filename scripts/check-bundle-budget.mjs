@@ -61,7 +61,7 @@ if (javascriptAssets.length === 0) {
 const results = javascriptAssets.map((filePath) => {
   const sourceBytes = readFileSync(filePath);
   return {
-    file: path.relative(outputDirectory, filePath),
+    file: path.relative(outputDirectory, filePath).split(path.sep).join('/'),
     sourceBytes: sourceBytes.length,
     gzipBytes: gzipSync(sourceBytes, { level: 9 }).length,
   };

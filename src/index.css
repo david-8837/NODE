@@ -7,6 +7,26 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+html,
+body {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 @layer base {
   body {
     font-family: var(--font-sans);
@@ -16,7 +36,7 @@
     padding: 0;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
-    user-select: none;
+    user-select: text;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
@@ -25,6 +45,75 @@
     background-color: #121214;
     color: #f4f4f5;
   }
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid #0051ff;
+  outline-offset: 3px;
+}
+
+button:disabled:focus-visible {
+  outline: none;
+}
+
+.app-header button {
+  -webkit-app-region: no-drag;
+}
+
+.settings-screen [class~="text-[10.5px]"] {
+  font-size: 12px;
+}
+
+.settings-screen {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.settings-screen::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.settings-screen [class~="text-[10px]"] {
+  font-size: 11.5px;
+}
+
+.settings-screen [class~="text-[9.5px]"] {
+  font-size: 11px;
+}
+
+.settings-screen [class~="text-[13.5px]"] {
+  font-size: 15px;
+}
+
+.settings-screen button[class~="h-[27px]"] {
+  height: 40px;
+}
+
+.settings-screen button[class~="h-[21px]"] {
+  height: 32px;
+}
+
+.dark .settings-screen [class~="text-[#585858]"],
+.dark .settings-screen [class~="text-[#666666]"] {
+  color: #a1a1aa;
+}
+
+.dark .settings-screen [class~="text-[#444444]"] {
+  color: #e4e4e7;
+}
+
+.dark .settings-screen [class~="bg-white"] {
+  background-color: #27272a;
+}
+.dark .settings-screen button[data-settings-hover="blue"]:hover:not(:disabled) {
+  background-color: #0051ff !important;
+  color: #ffffff !important;
 }
 
 .dark .list-accordion-scroll::-webkit-scrollbar-track {
@@ -50,20 +139,136 @@
 }
 
 .preset-screen-scroll {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #9a9a9a transparent;
 }
 
 .preset-screen-scroll::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+  width: 8px;
+  height: 8px;
+}
+
+.preset-screen-scroll::-webkit-scrollbar-thumb {
+  background: #9a9a9a;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+.dark .preset-screen-scroll {
+  scrollbar-color: #52525b transparent;
+}
+
+.dark .preset-screen-scroll::-webkit-scrollbar-thumb {
+  background: #52525b;
+  background-clip: padding-box;
+}
+
+.key-mapping-drawer {
+  width: min(332px, calc(100vw - 20px));
+}
+
+@media (max-width: 620px) {
+  .profile-name-pill {
+    width: min(142px, max(98px, calc(50vw - 54px)));
+  }
+
+  .app-shell > header nav {
+    gap: 12px;
+  }
+
+  .keymap-control-bar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: 8px;
+  }
+
+  .keymap-control-bar > :nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  .keymap-control-bar > :nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+  }
+
+  .keymap-control-bar > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+}
+
+@media (max-height: 600px) {
+  .app-shell {
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .keymap-workspace {
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+@media (max-height: 560px) {
+  .keymap-workspace {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    scrollbar-width: thin;
+    scrollbar-color: #9a9a9a transparent;
+  }
+
+  .keymap-workspace::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .keymap-workspace::-webkit-scrollbar-thumb {
+    background: #9a9a9a;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+
+  .dark .keymap-workspace {
+    scrollbar-color: #52525b transparent;
+  }
+
+  .dark .keymap-workspace::-webkit-scrollbar-thumb {
+    background: #52525b;
+    background-clip: padding-box;
+  }
+
+  .keymap-control-bar {
+    padding-top: 12px !important;
+  }
+
+  .keymap-centerpiece {
+    transform: scale(0.82);
+    transform-origin: center;
+  }
+
+  .keymap-tip {
+    padding-bottom: 12px !important;
+  }
 }
 
 /* Full OLED Stealth Dark Mode (#121214 canvas & #18181b cards matching anodized chassis) */
+.app-shell {
+  --mapping-icon-active-color: #ffffff;
+  --mapping-icon-idle-color: #4a4a4a;
+  --mapping-icon-face-color: #ffffff;
+}
+
 .dark .app-shell {
   background-color: #121214 !important;
   color: #f4f4f5;
+  --mapping-icon-active-color: #ffffff;
+  --mapping-icon-idle-color: #d4d4d8;
+  --mapping-icon-face-color: #27272a;
 }
 
 /* Simulation toggle pill */
@@ -84,8 +289,8 @@
   border-color: rgba(255, 255, 255, 0.1) !important;
 }
 .dark .app-shell div[class*="h-[30px] w-[142px]"]:hover {
-  background-color: #222225 !important;
-  border-color: rgba(255, 255, 255, 0.2) !important;
+  background-color: rgba(0, 81, 255, 0.12) !important;
+  border-color: #0051ff !important;
 }
 .dark .app-shell div[class*="h-[30px] w-[142px]"] span {
   color: #d4d4d8 !important;
@@ -98,8 +303,9 @@
   color: #f4f4f5 !important;
 }
 .dark .app-shell button[aria-label="Toggle profile list"]:hover {
-  background-color: #222225 !important;
-  border-color: rgba(255, 255, 255, 0.2) !important;
+  background-color: rgba(0, 81, 255, 0.16) !important;
+  border-color: #0051ff !important;
+  color: #60a5fa !important;
 }
 
 /* Profile menu popup tray */
@@ -117,7 +323,7 @@
 }
 .dark .app-shell button[data-active-layer="false"]:hover {
   background-color: #222225 !important;
-  border-color: rgba(255, 255, 255, 0.2) !important;
+  border-color: #0051ff !important;
   color: #ffffff !important;
 }
 
@@ -133,8 +339,9 @@
   color: #a1a1aa !important;
 }
 .dark .app-shell button[title="Add Layer"]:hover {
-  color: #ffffff !important;
-  background-color: rgba(255, 255, 255, 0.1) !important;
+  color: #60a5fa !important;
+  border-color: #0051ff !important;
+  background-color: rgba(0, 81, 255, 0.16) !important;
 }
 
 /* Key Mapping trigger button */
@@ -164,4 +371,96 @@
 /* Tip widget text */
 .dark .app-shell div[class*="text-[#a3a3a3]"] {
   color: #71717a !important;
+}
+
+/* Action editor surfaces and controls */
+.dark .action-creator-drawer [class~="bg-white"]:not(:hover) {
+  background-color: #27272a !important;
+}
+.dark .action-creator-drawer [class*="bg-[#e6e6e6]"],
+.dark .action-creator-drawer [class*="bg-[#e2e2e2]"],
+.dark .action-creator-drawer [class*="bg-[#ececec]"],
+.dark .action-creator-drawer [class*="bg-[#efefef]"],
+.dark .action-creator-drawer [class*="bg-[#ebebeb]"],
+.dark .action-creator-drawer [class*="bg-[#dadada]"],
+.dark .action-creator-drawer [class*="bg-[#d5d5d5]"] {
+  background-color: #323236 !important;
+}
+.dark .action-creator-drawer [class*="bg-[#dcdcdc]"] {
+  background-color: #52525b !important;
+}
+.dark .action-creator-drawer [class*="text-[#333333]"],
+.dark .action-creator-drawer [class*="text-[#444444]"],
+.dark .action-creator-drawer [class*="text-[#444]"],
+.dark .action-creator-drawer [class*="text-[#555555]"],
+.dark .action-creator-drawer [class*="text-[#5c5c5c]"],
+.dark .action-creator-drawer [class*="text-[#5e5e5e]"],
+.dark .action-creator-drawer [class*="text-[#666666]"],
+.dark .action-creator-drawer [class*="text-[#686868]"],
+.dark .action-creator-drawer [class*="text-[#777777]"],
+.dark .action-creator-drawer [class*="text-[#777]"] {
+  color: #d4d4d8 !important;
+}
+.dark .action-creator-drawer [class*="text-[#888888]"],
+.dark .action-creator-drawer [class*="text-[#999999]"],
+.dark .action-creator-drawer [class*="text-[#9c9c9c]"] {
+  color: #a1a1aa !important;
+}
+.dark .action-creator-drawer input,
+.dark .action-creator-drawer textarea {
+  color: #e4e4e7;
+}
+.dark .action-creator-drawer input::placeholder,
+.dark .action-creator-drawer textarea::placeholder {
+  color: #a1a1aa;
+}
+.dark .action-creator-drawer [class*="border-[#dedede]"],
+.dark .action-creator-drawer [class*="border-[#dfdfdf]"],
+.dark .action-creator-drawer [class*="border-[#cfcfcf]"],
+.dark .action-creator-drawer [class*="border-black/"] {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+.dark .action-creator-drawer [class*="divide-[#eeeeee]"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+.dark .action-creator-drawer [stroke="#dcdcdc"] {
+  stroke: #52525b !important;
+}
+
+/* Per-layer LED popover */
+.dark .led-settings-popover {
+  background-color: #18181b !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+}
+.dark .led-settings-popover > div {
+  background-color: #232327 !important;
+}
+.dark .led-settings-popover [class*="text-[#"] {
+  color: #d4d4d8 !important;
+}
+.dark .led-settings-popover button[class*="bg-white"] {
+  background-color: #303034 !important;
+  color: #e4e4e7 !important;
+}
+.dark .led-settings-popover button[class*="bg-[#000000]"] {
+  background-color: #0051ff !important;
+  border-color: #0051ff !important;
+  color: #fff !important;
+}
+.dark .led-settings-popover button[class*="bg-white"]:hover {
+  border-color: #0051ff !important;
+}
+.dark .led-settings-popover div[class*="bg-[#e2e2e2]"] {
+  background-color: #303034 !important;
+}
+.dark .led-settings-popover input {
+  color: #e4e4e7 !important;
+}
+.dark .led-settings-popover div[class*="bg-[#b5b5b5]"] {
+  background-color: #52525b !important;
+}
+.dark .led-settings-popover div[class*="bg-white border border-[#444444]"] {
+  background-color: #f4f4f5 !important;
+  border-color: #71717a !important;
 }

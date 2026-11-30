@@ -2,13 +2,20 @@ import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { GRID_MACRO_KEY_SLOTS, type GridMacroSlotId } from '../deviceLayout';
 import type { PresetCatalogAction, PresetCatalogEntry } from '../presetCatalog';
-import { formatPresetSequence, type PresetItem } from '../presetLibrary';
+import {
+  formatPresetSequence,
+  getPresetActionKeys,
+  getPresetActionName,
+  getPresetMultiKeys,
+  type PresetItem,
+} from '../presetLibrary';
 
 export interface PresetDetailPreviewProps {
   previewPreset: PresetItem | null;
   previewPresetDetails?: PresetCatalogEntry;
   presetOs: 'mac' | 'win';
   isPreviewPresetInstalled: boolean;
+  canInstallPreset: boolean;
   hoveredPreviewSlot: GridMacroSlotId | null;
   hoveredPreviewDial: 'cw' | 'press' | 'ccw' | null;
   onClose: () => void;
@@ -24,6 +31,7 @@ export function PresetDetailPreview({
   previewPresetDetails,
   presetOs,
   isPreviewPresetInstalled,
+  canInstallPreset,
   hoveredPreviewSlot,
   hoveredPreviewDial,
   onClose,
@@ -42,7 +50,7 @@ export function PresetDetailPreview({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8 }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-0 z-50 overflow-y-auto bg-[#efefef]"
+          className="absolute inset-0 z-50 overflow-y-auto bg-[#efefef] dark:bg-[#121214]"
           aria-label={`${previewPreset.title} preset preview`}
         >
           <div className="w-full max-w-[1300px] mx-auto px-5 sm:px-7 lg:px-[30px] pt-[12px] pb-[52px]">
@@ -51,7 +59,7 @@ export function PresetDetailPreview({
                 type="button"
                 aria-label="Back to presets"
                 onClick={onClose}
-                className="flex items-center gap-[12px] text-[16px] text-[#222] cursor-pointer hover:text-[#0051ff] transition-colors"
+                className="flex items-center gap-[12px] text-[16px] text-[#222] dark:text-[#f4f4f5] cursor-pointer hover:text-[#0051ff] transition-colors"
               >
                 <svg
                   width="22"
@@ -74,33 +82,33 @@ export function PresetDetailPreview({
                   <div className="flex items-center gap-[16px]">
                     {renderAppIcon(previewPreset.id, 52)}
                     <div>
-                      <div className="text-[13px] text-[#8a8a8a] leading-none mb-[6px]">
+                      <div className="text-[13px] text-[#626262] dark:text-[#a1a1aa] leading-none mb-[6px]">
                         Layer preset
                       </div>
-                      <h1 className="text-[21px] font-medium text-[#111] leading-none">
+                      <h1 className="text-[23px] font-semibold text-[#111] dark:text-[#f4f4f5] leading-tight">
                         {previewPreset.title}
                       </h1>
                     </div>
                   </div>
                   <button
                     type="button"
-                    aria-label={
-                      isPreviewPresetInstalled
-                        ? `${previewPreset.title} preset already installed on this profile`
-                        : `Install ${previewPreset.title} preset`
-                    }
+                    aria-label={isPreviewPresetInstalled
+                      ? `${previewPreset.title} preset already installed on this profile`
+                      : canInstallPreset
+                        ? `Install ${previewPreset.title} preset`
+                        : `Cannot install ${previewPreset.title}: remove a layer from this profile first`}
                     onClick={() => onInstallPreset(previewPreset)}
-                    disabled={isPreviewPresetInstalled}
+                    disabled={!canInstallPreset}
                     className="mt-[20px] w-full h-[39px] rounded-full bg-black hover:bg-[#0051ff] text-white text-[13px] font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:bg-[#777777] disabled:hover:bg-[#777777]"
                   >
-                    {isPreviewPresetInstalled ? 'Installed' : 'Install'}
+                    {isPreviewPresetInstalled ? 'Installed' : canInstallPreset ? 'Install' : 'Layer limit reached'}
                   </button>
                 </div>
                 <div className="md:max-w-[540px] md:pt-[8px] md:text-right">
-                  <p className="text-[15px] leading-[1.5] text-[#888]">
+                  <p className="text-[15px] leading-[1.5] text-[#555555] dark:text-[#c4c4c8]">
                     {previewPresetDetails.description}
                   </p>
-                  <p className="mt-[8px] text-[15px] text-[#222]">
+                  <p className="mt-[8px] text-[15px] text-[#222] dark:text-[#e4e4e7]">
                     <span className="font-semibold">Author:</span>{' '}
                     {previewPresetDetails.author}
                   </p>
@@ -116,13 +124,18 @@ export function PresetDetailPreview({
                   {previewPresetDetails.keys.map((action: PresetCatalogAction, index: number) => {
                     const keySlot = GRID_MACRO_KEY_SLOTS[index];
                     const isHovered = keySlot !== undefined && hoveredPreviewSlot === keySlot;
-                    const shortcut = action.multi
-                      ? `Tap ${formatPresetSequence(action.multi.onTap, presetOs).toLowerCase()}${
-                          action.multi.doubleTap
-                            ? ` · Double tap ${formatPresetSequence(action.multi.doubleTap, presetOs).toLowerCase()}`
+                    const multiKeys = action.multi ? getPresetMultiKeys(action.multi, presetOs) : null;
+                    const actionKeys = getPresetActionKeys(action, presetOs);
+                    const actionName = getPresetActionName(action, presetOs);
+                    const shortcut = multiKeys
+                      ? `Tap ${formatPresetSequence(multiKeys.onTap, presetOs).toLowerCase()}${
+                          multiKeys.doubleTap
+                            ? ` · Double tap ${formatPresetSequence(multiKeys.doubleTap, presetOs).toLowerCase()}`
                             : ''
                         }`
-                      : formatPresetSequence(action.keys, presetOs).toLowerCase();
+                      : action.inputText
+                        ? `Type: ${actionKeys.trim()}`
+                        : formatPresetSequence(actionKeys, presetOs).toLowerCase();
                     return (
                       <div
                         key={`${previewPreset.id}-key-${index}`}
@@ -142,14 +155,14 @@ export function PresetDetailPreview({
                         </span>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-baseline gap-x-[9px] gap-y-[2px]">
-                            <span className="text-[14px] font-medium leading-[1.2] text-[#222]">
-                              {action.name}
+                            <span className="text-[14px] font-medium leading-[1.2] text-[#222] dark:text-[#f4f4f5]">
+                              {actionName}
                             </span>
-                            <span className="text-[12px] font-medium leading-[1.2] text-[#222]">
+                            <span className="text-[12px] font-medium leading-[1.2] text-[#222] dark:text-[#d4d4d8]">
                               {shortcut}
                             </span>
                           </div>
-                          <p className="mt-[4px] text-[11.5px] leading-[1.35] text-[#999]">
+                          <p className="mt-[4px] text-[12px] leading-[1.45] text-[#666666] dark:text-[#a1a1aa]">
                             {action.description}
                           </p>
                         </div>
@@ -162,9 +175,9 @@ export function PresetDetailPreview({
               <div className="mt-[34px] h-px bg-black/[0.09]" />
 
               <section className="pt-[24px] grid grid-cols-1 lg:grid-cols-[214px_minmax(0,1fr)] gap-x-[48px] gap-y-[24px]">
-                <div className="flex flex-col items-center">
-                  <div className="text-[13px] text-[#666] mb-[9px]">Dial</div>
-                  <div className="h-[68px] px-[17px] rounded-full bg-white shadow-[0_2px_8px_rgba(0,0,0,0.06)] flex items-center gap-[10px]">
+                <div className="flex flex-col items-center lg:-translate-x-5">
+                  <div className="text-[13px] text-[#444444] dark:text-[#d4d4d8] mb-[9px]">Dial</div>
+                  <div className="h-[58px] px-[6px] rounded-full bg-[#e2e2e2] dark:bg-[#1f1f23] shadow-[0_3px_12px_rgba(0,0,0,0.08)] dark:shadow-[0_6px_20px_rgba(0,0,0,0.55)] border border-black/[0.03] dark:border-white/10 flex items-center gap-[6px]">
                     {([
                       { direction: 'cw', text: 'CW', glyph: '↻' },
                       { direction: 'press', text: 'PRESS', glyph: '↓' },
@@ -182,17 +195,17 @@ export function PresetDetailPreview({
                         >
                           <span
                             data-preview-dial-control-number={actionNumber}
-                            className={`absolute -top-[5px] -right-[3px] z-10 w-[15px] h-[15px] rounded-full bg-white text-[8px] font-medium flex items-center justify-center transition-all duration-150 ${
+                            className={`absolute -top-[4px] -right-[2px] z-10 w-[13px] h-[13px] rounded-full bg-white dark:bg-[#27272a] dark:border dark:border-white/15 text-[7px] font-medium flex items-center justify-center transition-all duration-150 ${
                               isHovered
                                 ? 'text-[#0051ff] ring-1 ring-[#0051ff] shadow-[0_0_9px_rgba(0,81,255,0.65)]'
-                                : 'text-[#444] shadow-[0_1px_2px_rgba(0,0,0,0.1)]'
+                                : 'text-[#444] dark:text-[#f4f4f5] shadow-[0_1px_2px_rgba(0,0,0,0.1)]'
                             }`}
                           >
                             {actionNumber}
                           </span>
                           <div
                             data-preview-dial-circle={item.direction}
-                            className={`w-[48px] h-[48px] rounded-full bg-[#171717] text-white flex flex-col items-center justify-center transition-all duration-150 ${
+                            className={`w-[46px] h-[46px] rounded-full bg-[#313131] text-white flex flex-col items-center justify-center transition-all duration-150 ${
                               isHovered
                                 ? 'ring-2 ring-[#0051ff] shadow-[0_0_12px_rgba(0,81,255,0.65)]'
                                 : ''
@@ -236,14 +249,14 @@ export function PresetDetailPreview({
                         </span>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-baseline gap-x-[9px] gap-y-[2px]">
-                            <span className="text-[14px] font-medium leading-[1.2] text-[#222]">
+                            <span className="text-[14px] font-medium leading-[1.2] text-[#222] dark:text-[#f4f4f5]">
                               {action.name}
                             </span>
-                            <span className="text-[12px] font-medium leading-[1.2] text-[#222]">
-                              {formatPresetSequence(action.keys, presetOs).toLowerCase()}
+                            <span className="text-[12px] font-medium leading-[1.2] text-[#222] dark:text-[#d4d4d8]">
+                              {formatPresetSequence(getPresetActionKeys(action, presetOs), presetOs).toLowerCase()}
                             </span>
                           </div>
-                          <p className="mt-[4px] text-[11.5px] leading-[1.35] text-[#999]">
+                          <p className="mt-[4px] text-[12px] leading-[1.45] text-[#666666] dark:text-[#a1a1aa]">
                             {action.description}
                           </p>
                         </div>

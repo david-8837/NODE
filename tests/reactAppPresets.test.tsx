@@ -49,12 +49,14 @@ afterEach(async () => {
 describe('production React preset experience', () => {
   it('renders all shipped preset cards and installs platform-aware bindings and custom actions', async () => {
     await openPresets();
-    expect(container.querySelectorAll('[data-preset-icon]')).toHaveLength(27);
+    expect(container.querySelectorAll('[data-preset-icon]')).toHaveLength(28);
     expect(container.querySelector('[data-preset-screen]')?.className).toContain('preset-screen-scroll');
     expect(container.querySelector('[data-preset-grid]')?.className).toContain('xl:grid-cols-4');
     expect(container.querySelector('[data-preset-grid]')?.className).toContain('2xl:grid-cols-5');
 
-    await click(container.querySelector<HTMLButtonElement>('button[aria-label="macOS Presets"]')!);
+    const macOsFilter = [...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')]
+      .find((button) => button.textContent?.includes('macOS'));
+    await click(macOsFilter!);
     let chatgptIcon = container.querySelector<HTMLElement>('[data-preset-icon="chatgpt"]');
     let chatgptCard = chatgptIcon?.parentElement?.parentElement?.parentElement;
     const previewButton = [...(chatgptCard?.querySelectorAll<HTMLButtonElement>('button') ?? [])]

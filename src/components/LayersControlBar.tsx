@@ -156,10 +156,11 @@ export function LayersControlBar({
                 title={`Layer ${idx + 1}`}
                 aria-pressed={isActive}
                 data-active-layer={isActive ? 'true' : 'false'}
-                className={`w-[26px] h-[26px] rounded-full border-[1.5px] text-[11.5px] font-medium flex items-center justify-center transition-colors duration-200 tabular-nums cursor-pointer ${
+                aria-label={`Select layer ${idx + 1}${isActive ? ', active' : ''}`}
+                className={`w-[32px] h-[32px] rounded-full border-[1.5px] text-[12px] font-medium flex items-center justify-center transition-colors duration-200 tabular-nums cursor-pointer ${
                   isActive
                     ? 'bg-[#111111] border-[#111111] text-white shadow-[0_1px_4px_rgba(0,0,0,0.22)]'
-                    : 'bg-white text-[#444444] border-transparent hover:border-black/30 hover:text-black shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
+                    : 'bg-white text-[#444444] border-transparent hover:border-[#0051ff] hover:text-black shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
                 }`}
               >
                 {idx + 1}
@@ -174,7 +175,8 @@ export function LayersControlBar({
             whileTap={{ scale: 0.92 }}
             onClick={handleAddLayer}
             title="Add Layer"
-            className="w-[26px] h-[26px] rounded-full border-[1.5px] border-transparent hover:border-black/30 flex items-center justify-center text-[#555555] hover:text-black hover:bg-black/5 transition-all cursor-pointer"
+            aria-label="Add layer"
+            className="w-[32px] h-[32px] rounded-full border-[1.5px] border-transparent hover:border-[#0051ff] flex items-center justify-center text-[#555555] hover:text-[#0051ff] hover:bg-[#0051ff]/10 transition-all cursor-pointer"
           >
             <svg
               width="11"

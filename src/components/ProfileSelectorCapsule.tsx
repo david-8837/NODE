@@ -92,7 +92,7 @@ export function ProfileSelectorCapsule({
           onClick={() => {
             if (!profileMenuOpen) setProfileMenuOpen(true);
           }}
-          className="h-[30px] w-[142px] px-[10px] rounded-full bg-[#e2e2e2] hover:bg-[#dadada] border-[1.5px] border-transparent hover:border-black/30 focus-within:border-black/40 flex items-center gap-[6px] transition-all cursor-pointer"
+          className="profile-name-pill h-[30px] w-[142px] px-[10px] rounded-full bg-[#e2e2e2] hover:bg-[#0051ff]/10 border-[1.5px] border-transparent hover:border-[#0051ff] focus-within:border-[#0051ff] flex items-center gap-[6px] transition-all cursor-pointer"
         >
           <svg
             width="10"
@@ -120,10 +120,11 @@ export function ProfileSelectorCapsule({
             setDeletingProfileId(null);
           }}
           aria-label="Toggle profile list"
-          className={`w-[26px] h-[26px] rounded-full border-[1.5px] flex items-center justify-center transition-all cursor-pointer ${
+          aria-expanded={profileMenuOpen}
+          className={`w-[32px] h-[32px] rounded-full border-[1.5px] flex items-center justify-center transition-all cursor-pointer ${
             profileMenuOpen
               ? 'bg-[#000000] text-white border-[#000000]'
-              : 'bg-white hover:bg-neutral-50 text-[#4a4a4a] border-transparent hover:border-black/30 shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+              : 'bg-white hover:bg-[#0051ff]/10 text-[#4a4a4a] hover:text-[#0051ff] border-transparent hover:border-[#0051ff] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
           }`}
         >
           {profileMenuOpen ? (
@@ -189,7 +190,7 @@ export function ProfileSelectorCapsule({
                               damping: 28,
                             }}
                             onClick={() => setDeletingProfileId(null)}
-                            className="h-[28px] px-[12px] rounded-full bg-white hover:bg-neutral-50 border-[1.5px] border-transparent hover:border-black/30 text-[11px] font-medium text-[#444444] shrink-0 shadow-[0_2px_6px_rgba(0,0,0,0.06)] transition-colors cursor-pointer"
+                            className="h-[28px] px-[12px] rounded-full bg-white hover:bg-[#0051ff] border-[1.5px] border-transparent hover:border-[#0051ff] text-[11px] font-medium text-[#444444] hover:text-white shrink-0 shadow-[0_2px_6px_rgba(0,0,0,0.06)] transition-colors cursor-pointer"
                           >
                             Cancel
                           </motion.button>
@@ -253,7 +254,7 @@ export function ProfileSelectorCapsule({
                           <button
                             type="button"
                             title="Reorder profile"
-                            className="w-[27px] h-[27px] rounded-full bg-white hover:bg-neutral-50 border-[1.5px] border-transparent hover:border-black/30 flex items-center justify-center text-[#444444] shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all cursor-grab active:cursor-grabbing"
+                            className="w-[27px] h-[27px] rounded-full bg-white hover:bg-[#0051ff] border-[1.5px] border-transparent hover:border-[#0051ff] flex items-center justify-center text-[#444444] hover:text-white shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all cursor-grab active:cursor-grabbing"
                           >
                             <svg
                               width="10"
@@ -276,10 +277,10 @@ export function ProfileSelectorCapsule({
                               selectProfileInApp(idx, prof.layers.length);
                               setDeletingProfileId(null);
                             }}
-                            className={`flex-1 h-[27px] min-w-0 px-[10px] rounded-full border-[1.5px] border-transparent hover:border-black/30 flex items-center gap-[6px] text-[11px] font-medium transition-all cursor-text ${
+                            className={`flex-1 h-[27px] min-w-0 px-[10px] rounded-full border-[1.5px] border-transparent hover:border-[#0051ff] flex items-center gap-[6px] text-[11px] font-medium transition-all cursor-text ${
                               isSelected
-                                ? 'bg-[#18181b] text-white'
-                                : 'bg-white text-[#444444] hover:bg-neutral-50'
+                                ? 'bg-[#18181b] dark:bg-[#323236] dark:border-white/20 text-white'
+                                : 'bg-white dark:bg-[#222225] text-[#444444] dark:text-[#e4e4e7] hover:bg-[#0051ff]/10 dark:hover:bg-[#2d2d33]'
                             }`}
                           >
                             {isSelected && (
@@ -322,7 +323,7 @@ export function ProfileSelectorCapsule({
                             whileTap={{ scale: 0.92 }}
                             onClick={() => handleDuplicateProfile(idx)}
                             title="Duplicate profile"
-                            className="w-[27px] h-[27px] rounded-full bg-white hover:bg-neutral-50 border-[1.5px] border-transparent hover:border-black/30 flex items-center justify-center text-[#444444] shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors cursor-pointer"
+                            className="w-[27px] h-[27px] rounded-full bg-white hover:bg-[#0051ff] border-[1.5px] border-transparent hover:border-[#0051ff] flex items-center justify-center text-[#444444] hover:text-white shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors cursor-pointer"
                           >
                             <svg
                               width="12"
@@ -351,7 +352,7 @@ export function ProfileSelectorCapsule({
                             whileTap={{ scale: 0.92 }}
                             onClick={() => handleExportProfile(idx)}
                             title="Export profile"
-                            className="w-[27px] h-[27px] rounded-full bg-white hover:bg-neutral-50 border-[1.5px] border-transparent hover:border-black/30 flex items-center justify-center text-[#444444] shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors cursor-pointer"
+                            className="w-[27px] h-[27px] rounded-full bg-white hover:bg-[#0051ff] border-[1.5px] border-transparent hover:border-[#0051ff] flex items-center justify-center text-[#444444] hover:text-white shrink-0 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors cursor-pointer"
                           >
                             <svg
                               width="12"
@@ -395,7 +396,7 @@ export function ProfileSelectorCapsule({
               <div className="flex items-center gap-[6px]">
                 <button
                   onClick={handleAddProfile}
-                  className="flex-1 h-[28px] rounded-full bg-white hover:bg-neutral-50 border-[1.5px] border-transparent hover:border-black/30 flex items-center justify-center gap-[5px] text-[11px] font-medium text-[#444444] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all cursor-pointer"
+                  className="flex-1 h-[28px] rounded-full bg-white hover:bg-[#0051ff] border-[1.5px] border-transparent hover:border-[#0051ff] flex items-center justify-center gap-[5px] text-[11px] font-medium text-[#444444] hover:text-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all cursor-pointer"
                 >
                   <Plus className="w-[11px] h-[11px] stroke-[2]" />
                   <span>Add Profile</span>
@@ -403,7 +404,7 @@ export function ProfileSelectorCapsule({
 
                 <button
                   onClick={handleImportProfile}
-                  className="h-[28px] px-[12px] rounded-full bg-white hover:bg-neutral-50 border-[1.5px] border-transparent hover:border-black/30 flex items-center justify-center gap-[5px] text-[11px] font-medium text-[#444444] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all cursor-pointer"
+                  className="h-[28px] px-[12px] rounded-full bg-white hover:bg-[#0051ff] border-[1.5px] border-transparent hover:border-[#0051ff] flex items-center justify-center gap-[5px] text-[11px] font-medium text-[#444444] hover:text-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all cursor-pointer"
                 >
                   <svg
                     width="10"

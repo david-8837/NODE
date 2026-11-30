@@ -19,18 +19,21 @@ export function SettingsSwitch({
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={title || 'Setting'}
       aria-disabled={disabled}
       disabled={disabled}
       title={title}
       onClick={onChange}
-      className={`w-[29px] h-[16px] shrink-0 rounded-full p-[2px] flex items-center transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-        checked ? 'bg-[#000000] justify-end' : 'bg-[#b3b3b3] justify-start'
+      className={`w-[42px] h-[24px] shrink-0 rounded-full p-[3px] flex items-center transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+        checked
+          ? 'bg-[#000000] dark:bg-[#3f3f46] enabled:hover:bg-[#0051ff] dark:enabled:hover:bg-[#0051ff] justify-end'
+          : 'bg-[#b3b3b3] dark:bg-[#52525b] enabled:hover:bg-[#0051ff] dark:enabled:hover:bg-[#0051ff] justify-start'
       }`}
     >
       <motion.span
         layout
         transition={{ type: 'spring', stiffness: 520, damping: 32 }}
-        className="w-[12px] h-[12px] shrink-0 rounded-full bg-white shadow-xs"
+        className="w-[18px] h-[18px] shrink-0 rounded-full bg-white shadow-xs"
       />
     </button>
   );

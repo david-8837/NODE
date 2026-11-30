@@ -105,7 +105,7 @@ export function LedSettingsPopover({
             ease: [0.32, 0.72, 0, 1],
           }}
           style={{ transformOrigin: 'top center' }}
-          className="absolute top-[37px] left-1/2 -translate-x-1/2 w-[236px] bg-[#e2e2e2] rounded-[18px] p-[9px] shadow-[0_8px_24px_rgba(0,0,0,0.12)] border border-black/[0.04] z-50"
+          className="led-settings-popover absolute top-[37px] left-1/2 -translate-x-1/2 w-[236px] bg-[#e2e2e2] rounded-[18px] p-[9px] shadow-[0_8px_24px_rgba(0,0,0,0.12)] border border-black/[0.04] z-50"
         >
           {/* 4-Layer Per-Layer LED Selector Card */}
           <div className="bg-[#eeeeee] rounded-[14px] p-[10px] mb-[8px]">

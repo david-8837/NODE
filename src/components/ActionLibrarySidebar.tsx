@@ -267,7 +267,7 @@ export function ActionLibrarySidebar({
         <button
           onClick={onClose}
           aria-label="Close Key Mapping"
-          className="w-[24px] h-[24px] rounded-full border-[1.5px] border-transparent hover:border-[#0051ff] flex items-center justify-center text-[#555555] dark:text-[#a1a1aa] hover:text-black dark:hover:text-white transition-all cursor-pointer"
+          className="w-[36px] h-[36px] rounded-full border-[1.5px] border-transparent hover:border-[#0051ff] flex items-center justify-center text-[#555555] dark:text-[#a1a1aa] hover:text-black dark:hover:text-white transition-all cursor-pointer"
         >
           <X className="w-[14px] h-[14px] stroke-[1.7]" />
         </button>
@@ -282,13 +282,15 @@ export function ActionLibrarySidebar({
                 activeTooltip === 'drawer-mapping' ? null : 'drawer-mapping'
               )
             }
+            aria-label="Key mapping help"
+            aria-expanded={activeTooltip === 'drawer-mapping'}
             className="text-[#666666] dark:text-[#a1a1aa] hover:text-[#222] dark:hover:text-white cursor-pointer"
           >
             <InfoCircleIcon />
           </button>
         </div>
 
-        <div className="w-[24px]" />
+        <div className="w-[36px]" />
 
         <AnimatePresence>
           {activeTooltip === 'drawer-mapping' && (
@@ -312,18 +314,19 @@ export function ActionLibrarySidebar({
 
       {/* Search Bar + List/Grid View Toggle */}
       <div className="px-[15px] flex items-center gap-[7px] shrink-0">
-        <div className="flex-1 h-[27px] rounded-full bg-[#e2e2e2] dark:bg-[#27272a] px-[10px] flex items-center gap-[6px]">
+        <label className="flex-1 h-[36px] rounded-xl bg-[#e2e2e2] dark:bg-[#27272a] px-[10px] flex items-center gap-[8px]">
           <Search className="w-[11px] h-[11px] text-[#666666] dark:text-[#a1a1aa] stroke-[2] shrink-0" />
           <input
             type="text"
             value={mappingSearch}
             onChange={(e) => setMappingSearch(e.target.value)}
-            placeholder="Search Key, Action, Multiaction"
-            className="w-full bg-transparent text-[10.5px] text-[#333333] dark:text-[#f4f4f5] placeholder:text-[#9c9c9c] dark:placeholder:text-[#71717a] focus:outline-none"
+            aria-label="Search key mappings and actions"
+            placeholder="Search mappings and actions"
+            className="w-full bg-transparent text-[12px] text-[#333333] dark:text-[#f4f4f5] placeholder:text-[#737373] dark:placeholder:text-[#a1a1aa] focus:outline-none"
           />
-        </div>
+        </label>
 
-        <div className="w-[62px] h-[27px] rounded-full bg-[#e2e2e2] dark:bg-[#27272a] flex overflow-hidden shrink-0">
+        <div className="w-[76px] h-[36px] rounded-xl bg-[#e2e2e2] dark:bg-[#27272a] flex overflow-hidden shrink-0">
           <button
             onClick={() => setMappingViewMode('list')}
             aria-label="List view"
@@ -375,7 +378,7 @@ export function ActionLibrarySidebar({
       </div>
 
       {/* 4 Category Pill Tabs: Basic | Action | Multi-A | Smart-A */}
-      <div className="px-[15px] pt-[10px] pb-[10px] grid grid-cols-4 gap-[6px] shrink-0">
+      <div className="px-[15px] pt-[12px] pb-[12px] grid grid-cols-4 gap-[6px] shrink-0">
         {(['Basic', 'Action', 'Multi-A', 'Smart-A'] as const).map((tab) => {
           const isActive = mappingTab === tab;
 
@@ -383,7 +386,8 @@ export function ActionLibrarySidebar({
             <button
               key={tab}
               onClick={() => setMappingTab(tab)}
-              className={`h-[31px] rounded-full border-[1.5px] border-transparent text-[11px] font-medium transition-all ${
+              aria-pressed={isActive}
+              className={`min-h-[36px] rounded-full border-[1.5px] border-transparent text-[12px] font-medium transition-all ${
                 isActive ? 'bg-[#000000] dark:bg-white text-white dark:text-black hover:border-[#0051ff] cursor-pointer' : 'bg-white dark:bg-[#27272a] text-[#444444] dark:text-[#a1a1aa] hover:bg-neutral-50 dark:hover:bg-[#323236] hover:border-[#0051ff] cursor-pointer'
               }`}
             >

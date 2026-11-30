@@ -7,6 +7,23 @@ import {
 import { ReferenceConflictModal } from './components/ReferenceConflictModal';
 import { cheatSheetCommand, cheatSheetSnapshot, createCheatSheetTriggerHandler } from './cheatSheet';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import codexPresetIcon from './assets/icons/codex.svg?no-inline';
+import chatgptPresetIcon from './assets/icons/chatgpt.svg?no-inline';
+import spotifyPresetIcon from './assets/icons/spotify.svg?no-inline';
+import discordPresetIcon from './assets/icons/discord.svg?no-inline';
+import obsPresetIcon from './assets/icons/obs.svg?no-inline';
+import zoomPresetIcon from './assets/icons/zoom.svg?no-inline';
+import notionPresetIcon from './assets/icons/notion.svg?no-inline';
+import excelPresetIcon from './assets/icons/excel.svg?no-inline';
+import wordPresetIcon from './assets/icons/word.svg?no-inline';
+import powerpointPresetIcon from './assets/icons/powerpoint.svg?no-inline';
+import framerPresetIcon from './assets/icons/framer.svg?no-inline';
+import canvaPresetIcon from './assets/icons/canva.svg?no-inline';
+import blenderPresetIcon from './assets/icons/blender.svg?no-inline';
+import vscodePresetIcon from './assets/icons/vscode.svg?no-inline';
+import githubPresetIcon from './assets/icons/github.svg?no-inline';
+import terminalPresetIcon from './assets/icons/terminal.svg?no-inline';
+import chromeDevtoolsPresetIcon from './assets/icons/chrome-devtools.svg?no-inline';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import DeviceConnectionGate from './DeviceConnectionGate';
 import {
@@ -4143,7 +4160,7 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell h-screen w-full bg-[#efefef] flex flex-col select-none relative overflow-hidden">
+    <div className="app-shell h-screen w-full bg-[#efefef] flex flex-col relative overflow-hidden">
       {/*
         Source contract compatibility (tests/uiSourceContract.test.ts):
         grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]
@@ -4189,10 +4206,10 @@ export default function App() {
             animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
             exit={{ opacity: 0, scale: 1.01, filter: 'blur(4px)' }}
             transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
-            className="flex-1 flex flex-col justify-between relative overflow-hidden"
+            className="keymap-workspace flex-1 flex flex-col justify-between relative overflow-hidden"
           >
             {/* Sub-Header Controls Bar: Profiles (left), Layers (center), Key Mapping (right) */}
-            <div className="w-full px-[27px] pt-[24px] grid grid-cols-3 items-start z-20 pointer-events-none">
+            <div className="keymap-control-bar w-full px-3 pt-4 sm:px-[27px] sm:pt-[24px] grid grid-cols-3 items-start z-20 pointer-events-none">
             {/*
               Source contract compatibility (tests/uiSourceContract.test.ts):
               handleUpdateProfileName(idx, event.target.value)
@@ -4264,7 +4281,7 @@ export default function App() {
           </div>
 
           {/* CENTERPIECE: MOVABLE GRID MACRO 1 (3x3 KEYS + ONE ROTARY ENCODER) */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10">
+          <div className="keymap-centerpiece absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10">
             <motion.div
               ref={macropadMoveUnitRef}
               style={{ x: macropadMotionX, y: macropadMotionY }}
@@ -4297,6 +4314,12 @@ export default function App() {
                 />
               </motion.div>
 
+              <p className="mt-3 min-h-[18px] text-center text-[12px] leading-[1.4] text-[#666666] dark:text-[#a1a1aa]" aria-live="polite">
+                {selectedKey
+                  ? `Editing ${selectedKey === GRID_MACRO_ENCODER_SLOT ? 'encoder' : `key ${selectedKey.slice(-1)}`} · ${currentLayer[selectedKey].label || currentLayer[selectedKey].binding || 'unassigned'}${selectedKey === GRID_MACRO_ENCODER_SLOT && selectedEncoderSub ? ` · ${selectedEncoderSub}` : ''}`
+                  : 'Select a key to choose its action'}
+              </p>
+
               <motion.button
                 {...getEntranceMotionProps(entrancePhase, {
                   delay: 1.2,
@@ -4306,7 +4329,8 @@ export default function App() {
                 })}
                 onClick={() => void toggleSimulationMode()}
                 disabled={simulationTransition}
-                className="mt-[15px] h-[28px] w-[124px] justify-center px-[12px] bg-white hover:bg-neutral-50 rounded-full border-[1.5px] border-transparent hover:border-black/30 shadow-[0_1px_3px_rgba(0,0,0,0.06)] flex items-center gap-[6px] text-[#3a3a3a] text-[11px] font-medium transition-all cursor-pointer"
+                aria-label={`Desktop simulation ${simulationMode ? 'on' : 'off'}`}
+                className="mt-3 min-h-[36px] min-w-[140px] justify-center px-3 bg-white hover:bg-neutral-50 rounded-full border-[1.5px] border-transparent hover:border-black/30 shadow-[0_1px_3px_rgba(0,0,0,0.06)] flex items-center gap-[7px] text-[#3a3a3a] text-[12px] font-medium transition-all cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0051ff]"
               >
                 <span
                   className={`w-[8px] h-[8px] rounded-full transition-colors ${
@@ -4325,12 +4349,14 @@ export default function App() {
               duration: 0.4,
               fadeOnly: true,
             })}
-            className="px-[27px] pb-[24px] flex items-start"
+            className="keymap-tip px-4 pb-4 sm:px-[27px] sm:pb-[24px] flex items-start"
           >
-            <div
+            <button
+              type="button"
               onClick={() => setTipIndex((i) => (i + 1) % TIPS.length)}
-              className="flex items-start gap-[10px] cursor-pointer group h-[54px] shrink-0"
-              title="Click for next tip"
+              aria-label={`Next tip. Current tip: ${TIPS[tipIndex].lines.join(' ')}`}
+              className="flex items-start gap-[10px] cursor-pointer group h-[54px] shrink-0 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0051ff]"
+              title="Show next tip"
             >
               <div className="pt-[3px] flex flex-col gap-[5px]">
                 {[0, 1, 2].map((dotIdx) => (
@@ -4343,7 +4369,7 @@ export default function App() {
                 ))}
               </div>
 
-              <div className="text-[#a3a3a3] text-[11px] leading-[1.35] font-normal">
+              <div className="text-[#707070] dark:text-[#a1a1aa] text-[12px] leading-[1.45] font-normal">
                 <div className="mb-[5px]">Tip:</div>
                 <AnimatePresence mode="wait">
                   <motion.div
@@ -4359,7 +4385,7 @@ export default function App() {
                   </motion.div>
                 </AnimatePresence>
               </div>
-            </div>
+            </button>
           </motion.div>
 
           {/* HARDWARE SYNC STATUS INDICATOR AT BOTTOM */}
@@ -4541,7 +4567,7 @@ export default function App() {
           exit={{ opacity: 0, scale: 1.01, filter: 'blur(4px)' }}
           transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
           data-preset-screen
-          className="preset-screen-scroll flex-1 overflow-y-auto w-full max-w-[1440px] mx-auto pt-[54px] pb-[48px] px-4"
+          className="preset-screen-scroll flex-1 overflow-y-auto w-full max-w-[1440px] mx-auto pt-8 sm:pt-[46px] pb-10 px-4 sm:px-6"
         >
           {/* Responsive preset grid contract: xl:grid-cols-4 2xl:grid-cols-5 */}
           <PresetGrid
@@ -4599,6 +4625,7 @@ export default function App() {
         previewPresetDetails={previewPresetDetails}
         presetOs={presetOs}
         isPreviewPresetInstalled={isPreviewPresetInstalled}
+        canInstallPreset={!isPreviewPresetInstalled && currentProfile.layers.length < MAX_LAYER_COUNT}
         hoveredPreviewSlot={hoveredPreviewSlot}
         hoveredPreviewDial={hoveredPreviewDial}
         onClose={() => {
@@ -4822,6 +4849,7 @@ export default function App() {
 
 
 type PresetAppIconConfig = {
+  asset?: string;
   iconId?: string;
   label: string;
   background: string;
@@ -4830,32 +4858,33 @@ type PresetAppIconConfig = {
 };
 
 const PRESET_APP_ICON_CONFIGS: Record<string, PresetAppIconConfig> = {
-  chatgpt: { iconId: 'brand-openai', label: 'AI', background: 'linear-gradient(145deg, #20b98e, #087157)', foreground: '#ffffff', iconMode: 'stroke' },
-  vscode: { iconId: 'brand-vscode', label: 'VS', background: 'linear-gradient(145deg, #35b8ed, #0068b7)', foreground: '#ffffff', iconMode: 'stroke' },
-  github: { iconId: 'brand-github', label: 'GH', background: 'linear-gradient(145deg, #41454d, #17191e)', foreground: '#ffffff', iconMode: 'fill' },
-  terminal: { iconId: 'terminal', label: '>_', background: 'linear-gradient(145deg, #26384b, #101722)', foreground: '#a5f3c3', iconMode: 'stroke' },
-  docker: { iconId: 'brand-docker', label: 'D', background: 'linear-gradient(145deg, #43bdf0, #0878c9)', foreground: '#ffffff', iconMode: 'fill' },
-  chrome_devtools: { iconId: 'brand-chrome', label: 'C', background: 'linear-gradient(145deg, #424854, #20242c)', foreground: '#ffffff', iconMode: 'fill' },
+  codex: { asset: codexPresetIcon, iconId: 'brand-openai', label: 'CX', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
+  chatgpt: { asset: chatgptPresetIcon, iconId: 'brand-openai', label: 'AI', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
+  vscode: { asset: vscodePresetIcon, iconId: 'brand-vscode', label: 'VS', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
+  github: { asset: githubPresetIcon, iconId: 'brand-github', label: 'GH', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
+  terminal: { asset: terminalPresetIcon, iconId: 'terminal', label: '>_', background: 'transparent', foreground: '#a5f3c3', iconMode: 'stroke' },
+  docker: { asset: 'docker', iconId: 'brand-docker', label: 'D', background: 'linear-gradient(145deg, #43bdf0, #0878c9)', foreground: '#ffffff', iconMode: 'fill' },
+  chrome_devtools: { asset: chromeDevtoolsPresetIcon, iconId: 'brand-chrome', label: 'C', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
   photoshop: { iconId: 'brand-adobe-photoshop', label: 'Ps', background: 'linear-gradient(145deg, #06395a, #001e36)', foreground: '#45b8ff', iconMode: 'stroke' },
   illustrator: { iconId: 'brand-adobe-illustrator', label: 'Ai', background: 'linear-gradient(145deg, #542100, #2b0800)', foreground: '#ffad35', iconMode: 'stroke' },
   premiere: { iconId: 'brand-adobe-premiere', label: 'Pr', background: 'linear-gradient(145deg, #392d72, #18113e)', foreground: '#b9a8ff', iconMode: 'stroke' },
   aftereffects: { iconId: 'brand-adobe-after-effects', label: 'Ae', background: 'linear-gradient(145deg, #342361, #171333)', foreground: '#d9a9ff', iconMode: 'stroke' },
-  davinci: { iconId: 'brand-davinciresolve', label: 'DR', background: 'linear-gradient(145deg, #343a46, #171b22)', foreground: '#ffffff', iconMode: 'fill' },
-  blender: { iconId: 'brand-blender', label: 'Bl', background: 'linear-gradient(145deg, #39576b, #182a39)', foreground: '#ff9a44', iconMode: 'fill' },
-  figma: { iconId: 'brand-figma', label: 'F', background: 'linear-gradient(145deg, #353535, #171717)', foreground: '#ffffff', iconMode: 'fill' },
-  framer: { iconId: 'brand-framer', label: 'F', background: 'linear-gradient(145deg, #25baff, #0751e7)', foreground: '#ffffff', iconMode: 'fill' },
-  canva: { label: 'C', background: 'linear-gradient(145deg, #00c4cc, #7134d8)', foreground: '#ffffff' },
-  audacity: { iconId: 'brand-audacity', label: 'Au', background: 'linear-gradient(145deg, #343b70, #171b37)', foreground: '#ffe36b', iconMode: 'fill' },
-  affinity: { label: 'A', background: 'linear-gradient(145deg, #6053b7, #14677a)', foreground: '#ffffff' },
-  excel: { label: 'X', background: 'linear-gradient(145deg, #20a366, #075b36)', foreground: '#ffffff' },
-  word: { label: 'W', background: 'linear-gradient(145deg, #3d8de6, #1557b0)', foreground: '#ffffff' },
-  powerpoint: { label: 'P', background: 'linear-gradient(145deg, #f17848, #b93c1f)', foreground: '#ffffff' },
-  notion: { iconId: 'brand-notion', label: 'N', background: 'linear-gradient(145deg, #ffffff, #e8e8e8)', foreground: '#171717', iconMode: 'fill' },
+  davinci: { asset: 'davinci', iconId: 'brand-davinciresolve', label: 'DR', background: 'linear-gradient(145deg, #343a46, #171b22)', foreground: '#ffffff', iconMode: 'fill' },
+  blender: { asset: blenderPresetIcon, iconId: 'brand-blender', label: 'Bl', background: 'transparent', foreground: '#ff9a44', iconMode: 'fill' },
+  figma: { asset: 'figma', iconId: 'brand-figma', label: 'F', background: 'linear-gradient(145deg, #353535, #171717)', foreground: '#ffffff', iconMode: 'fill' },
+  framer: { asset: framerPresetIcon, iconId: 'brand-framer', label: 'F', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
+  canva: { asset: canvaPresetIcon, label: 'C', background: 'transparent', foreground: '#ffffff' },
+  audacity: { asset: 'audacity', iconId: 'brand-audacity', label: 'Au', background: 'linear-gradient(145deg, #343b70, #171b37)', foreground: '#ffe36b', iconMode: 'fill' },
+  affinity: { asset: 'affinity', label: 'A', background: 'linear-gradient(145deg, #6053b7, #14677a)', foreground: '#ffffff' },
+  excel: { asset: excelPresetIcon, label: 'X', background: 'transparent', foreground: '#ffffff' },
+  word: { asset: wordPresetIcon, label: 'W', background: 'transparent', foreground: '#ffffff' },
+  powerpoint: { asset: powerpointPresetIcon, label: 'P', background: 'transparent', foreground: '#ffffff' },
+  notion: { asset: notionPresetIcon, iconId: 'brand-notion', label: 'N', background: 'transparent', foreground: '#171717', iconMode: 'fill' },
   slack: { iconId: 'brand-slack', label: 'S', background: 'linear-gradient(145deg, #ffffff, #f0eaf2)', foreground: '#611f69', iconMode: 'fill' },
-  zoom: { iconId: 'brand-zoom', label: 'Z', background: 'linear-gradient(145deg, #55a5ff, #1674e8)', foreground: '#ffffff', iconMode: 'fill' },
-  obs: { iconId: 'brand-obsstudio', label: 'OBS', background: 'linear-gradient(145deg, #424a56, #17191f)', foreground: '#ffffff', iconMode: 'fill' },
-  discord: { iconId: 'brand-discord', label: 'D', background: 'linear-gradient(145deg, #8790ff, #4d58d7)', foreground: '#ffffff', iconMode: 'fill' },
-  spotify: { iconId: 'brand-spotify', label: 'S', background: 'linear-gradient(145deg, #47e184, #14a84e)', foreground: '#102117', iconMode: 'fill' },
+  zoom: { asset: zoomPresetIcon, iconId: 'brand-zoom', label: 'Z', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
+  obs: { asset: obsPresetIcon, iconId: 'brand-obsstudio', label: 'OBS', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
+  discord: { asset: discordPresetIcon, iconId: 'brand-discord', label: 'D', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
+  spotify: { asset: spotifyPresetIcon, iconId: 'brand-spotify', label: 'S', background: 'transparent', foreground: '#102117', iconMode: 'fill' },
   windows: { iconId: 'brand-windows', label: '⊞', background: 'linear-gradient(145deg, #35a6ed, #0068bc)', foreground: '#ffffff', iconMode: 'fill' },
 };
 
@@ -4876,6 +4905,11 @@ function PresetAppIcon({ id, size = 30 }: { id: string; size?: number }) {
   };
   const iconPath = config.iconId ? getPresetAppIconPath(config.iconId) : undefined;
   const iconMode = config.iconMode ?? 'fill';
+  const iconAsset = config.asset
+    ? config.asset.includes('/') || config.asset.endsWith('.svg') || config.asset.endsWith('.ico')
+      ? config.asset
+      : `./preset-icons/${config.asset}.svg`
+    : undefined;
 
   return (
     <div
@@ -4888,14 +4922,22 @@ function PresetAppIcon({ id, size = 30 }: { id: string; size?: number }) {
         borderRadius: Math.round(size * 0.3),
         background: config.background,
         color: config.foreground,
-        border: '1px solid rgba(255,255,255,0.22)',
-        boxShadow: '0 2px 7px rgba(15,23,42,0.16), inset 0 1px 0 rgba(255,255,255,0.18)',
+        border: ['codex', 'chatgpt', 'spotify', 'discord', 'obs', 'zoom', 'notion', 'excel', 'word', 'powerpoint'].includes(id) ? 'none' : '1px solid rgba(255,255,255,0.22)',
+        boxShadow: ['codex', 'chatgpt', 'spotify', 'discord', 'obs', 'zoom', 'notion', 'excel', 'word', 'powerpoint'].includes(id) ? 'none' : '0 2px 7px rgba(15,23,42,0.16), inset 0 1px 0 rgba(255,255,255,0.18)',
       }}
     >
-      {iconPath ? (
+      {iconAsset ? (
+        <img
+          src={iconAsset}
+          alt=""
+          draggable={false}
+          width={size}
+          height={size}
+        />
+      ) : iconPath ? (
         <svg
-          width={Math.round(size * 0.6)}
-          height={Math.round(size * 0.6)}
+          width={Math.round(size * 0.9)}
+          height={Math.round(size * 0.9)}
           viewBox="0 0 24 24"
           fill={iconMode === 'fill' ? 'currentColor' : 'none'}
           stroke={iconMode === 'stroke' ? 'currentColor' : 'none'}
@@ -4907,8 +4949,8 @@ function PresetAppIcon({ id, size = 30 }: { id: string; size?: number }) {
         </svg>
       ) : id === 'affinity' ? (
         <svg
-          width={Math.round(size * 0.6)}
-          height={Math.round(size * 0.6)}
+          width={Math.round(size * 0.9)}
+          height={Math.round(size * 0.9)}
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"

@@ -3,7 +3,18 @@ export interface PresetCatalogAction {
   keys: string;
   description: string;
   iconId?: string;
-  multi?: { onTap: string; doubleTap: string };
+  macName?: string;
+  macKeys?: string;
+  winKeys?: string;
+  inputText?: boolean;
+  multi?: {
+    onTap: string;
+    doubleTap: string;
+    macOnTap?: string;
+    macDoubleTap?: string;
+    winOnTap?: string;
+    winDoubleTap?: string;
+  };
 }
 
 export interface PresetCatalogEntry {
@@ -29,13 +40,13 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
     "keys": [
       {
         "name": "Palette",
-        "keys": "Ctrl+Shift+P",
+        "keys": "Mod+Shift+P",
         "description": "Opens VS Code command palette.",
         "iconId": "command"
       },
       {
         "name": "Quick Open",
-        "keys": "Ctrl+P",
+        "keys": "Mod+P",
         "description": "Quickly opens any file.",
         "iconId": "file-search"
       },
@@ -43,17 +54,19 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "name": "Terminal",
         "keys": "Ctrl+Tilde",
         "description": "Toggles integrated terminal.",
-        "iconId": "terminal-2"
+        "iconId": "terminal-2",
+        "macKeys": "Ctrl+Tilde",
+        "winKeys": "Ctrl+Tilde"
       },
       {
         "name": "Explorer",
-        "keys": "Ctrl+Shift+E",
+        "keys": "Mod+Shift+E",
         "description": "Focuses side file explorer.",
         "iconId": "folders"
       },
       {
         "name": "Search Files",
-        "keys": "Ctrl+Shift+F",
+        "keys": "Mod+Shift+F",
         "description": "Searches across workspace files.",
         "iconId": "search"
       },
@@ -65,13 +78,13 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       {
         "name": "Comment",
-        "keys": "Ctrl+/",
+        "keys": "Mod+/",
         "description": "Toggles line comment.",
         "iconId": "code"
       },
       {
         "name": "Split Editor",
-        "keys": "Ctrl+Backslash",
+        "keys": "Mod+Backslash",
         "description": "Splits active editor window.",
         "iconId": "layout-columns"
       },
@@ -86,103 +99,114 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       "cw": {
         "name": "Next Tab",
         "keys": "Ctrl+Page Down",
-        "description": "Switches to next editor tab.",
-        "iconId": "player-skip-forward"
+        "description": "Switches to the next editor tab.",
+        "iconId": "player-skip-forward",
+        "macKeys": "Ctrl+Page Down"
       },
       "press": {
         "name": "Close Tab",
-        "keys": "Ctrl+W",
+        "keys": "Mod+W",
         "description": "Closes active editor tab.",
         "iconId": "trash"
       },
       "ccw": {
         "name": "Prev Tab",
         "keys": "Ctrl+Page Up",
-        "description": "Switches to previous editor tab.",
-        "iconId": "player-skip-back"
+        "description": "Switches to the previous editor tab.",
+        "iconId": "player-skip-back",
+        "macKeys": "Ctrl+Page Up"
       }
     }
   },
   {
     "id": "github",
-    "title": "GitHub & Git Dev",
-    "description": "Git workflow accelerator: commit, push, pull, diff, branch, pull request, and stash controls.",
+    "title": "Git Terminal Workflow",
+    "description": "Useful Git commands ready to type in a focused terminal. Review each command and press Enter to run.",
     "author": "Node",
     "hasPreview": true,
     "color": "#6e40c9",
     "keys": [
       {
         "name": "Commit",
-        "keys": "Ctrl+Enter",
-        "description": "Stages and commits staged changes.",
-        "iconId": "git-commit"
+        "keys": "git status",
+        "description": "Types `git status` in the focused terminal; review and press Enter to run.",
+        "iconId": "git-commit",
+        "inputText": true
       },
       {
         "name": "Push",
-        "keys": "Ctrl+Shift+U",
-        "description": "Pushes commits to remote origin.",
-        "iconId": "arrow-up"
+        "keys": "git push",
+        "description": "Types `git push` in the focused terminal; review and press Enter to run.",
+        "iconId": "arrow-up",
+        "inputText": true
       },
       {
         "name": "Pull",
-        "keys": "Ctrl+Shift+P",
-        "description": "Pulls latest remote changes.",
-        "iconId": "arrow-down"
+        "keys": "git pull --rebase",
+        "description": "Types `git pull --rebase` in the focused terminal; review and press Enter to run.",
+        "iconId": "arrow-down",
+        "inputText": true
       },
       {
         "name": "Git Diff",
-        "keys": "Ctrl+Shift+D",
-        "description": "Shows git changes difference.",
-        "iconId": "git-compare"
+        "keys": "git diff",
+        "description": "Types `git diff` in the focused terminal; review and press Enter to run.",
+        "iconId": "git-compare",
+        "inputText": true
       },
       {
         "name": "New Branch",
-        "keys": "Ctrl+Shift+B",
-        "description": "Creates new Git branch.",
-        "iconId": "git-branch"
+        "keys": "git switch -c ",
+        "description": "Types `git switch -c ` in the focused terminal; review and press Enter to run.",
+        "iconId": "git-branch",
+        "inputText": true
       },
       {
         "name": "Pull Request",
-        "keys": "Ctrl+Shift+M",
-        "description": "Opens new Pull Request.",
-        "iconId": "git-pull-request"
+        "keys": "gh pr create",
+        "description": "Types `gh pr create`; GitHub CLI must be installed and authenticated.",
+        "iconId": "git-pull-request",
+        "inputText": true
       },
       {
         "name": "Git Stash",
-        "keys": "Ctrl+Shift+S",
-        "description": "Stashes working directory.",
-        "iconId": "archive"
+        "keys": "git stash push",
+        "description": "Types `git stash push` in the focused terminal; review and press Enter to run.",
+        "iconId": "archive",
+        "inputText": true
       },
       {
         "name": "Git History",
-        "keys": "Ctrl+Shift+H",
-        "description": "Views commit log history.",
-        "iconId": "history"
+        "keys": "git log --oneline --graph -20",
+        "description": "Types `git log --oneline --graph -20` in the focused terminal; review and press Enter to run.",
+        "iconId": "history",
+        "inputText": true
       },
       {
         "name": "Checkout",
-        "keys": "Ctrl+Shift+O",
-        "description": "Checks out target branch.",
-        "iconId": "check"
+        "keys": "git switch ",
+        "description": "Types `git switch ` in the focused terminal; review and press Enter to run.",
+        "iconId": "check",
+        "inputText": true
       }
     ],
     "dial": {
       "cw": {
-        "name": "Next Commit",
+        "name": "Next Command",
         "keys": "Down",
-        "description": "Navigates to newer commit.",
+        "description": "Moves through shell command history when the terminal prompt is focused.",
         "iconId": "player-skip-forward"
       },
       "press": {
-        "name": "Git Refresh",
-        "keys": "Ctrl+R",
-        "description": "Refreshes git repository status.",
+        "name": "Cancel Command",
+        "keys": "Ctrl+C",
+        "description": "Cancels the current shell input or running command.",
         "iconId": "refresh"
       },
       "ccw": {
-        "name": "Prev Commit",
+        "name": "Previous Command",
         "keys": "Up",
-        "description": "Navigates to older commit.",
+        "description": "Moves through shell command history when the terminal prompt is focused.",
         "iconId": "player-skip-back"
       }
     }
@@ -215,15 +239,17 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       {
         "name": "Pipe",
-        "keys": "|",
-        "description": "Inserts Unix shell pipe operator.",
-        "iconId": "arrows-split"
+        "keys": " | ",
+        "description": "Types `|` at the terminal cursor.",
+        "iconId": "arrows-split",
+        "inputText": true
       },
       {
         "name": "Sudo",
         "keys": "sudo ",
-        "description": "Prepends root admin privileges.",
-        "iconId": "shield-lock"
+        "description": "Types `sudo` at the terminal cursor.",
+        "iconId": "shield-lock",
+        "inputText": true
       },
       {
         "name": "History",
@@ -233,15 +259,17 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       {
         "name": "Grep Search",
-        "keys": "Ctrl+Shift+F",
-        "description": "Fast grep across terminal buffer.",
-        "iconId": "search"
+        "keys": "grep -Rni ",
+        "description": "Types `grep -Rni` at the terminal cursor.",
+        "iconId": "search",
+        "inputText": true
       },
       {
-        "name": "SSH Session",
-        "keys": "Ctrl+Shift+T",
-        "description": "Opens remote SSH session window.",
-        "iconId": "server"
+        "name": "SSH Template",
+        "keys": "ssh ",
+        "description": "Types `ssh` at the terminal cursor.",
+        "iconId": "server",
+        "inputText": true
       },
       {
         "name": "Exit Shell",
@@ -274,7 +302,7 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
   {
     "id": "docker",
     "title": "Docker DevOps",
-    "description": "Container management: compose up, compose down, container logs, live build, and system prune.",
+    "description": "Docker CLI commands typed into the focused terminal. Review commands and press Enter to run; prune may remove unused Docker data.",
     "author": "Node",
     "hasPreview": true,
     "color": "#2496ed",
@@ -282,56 +310,65 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       {
         "name": "Container PS",
         "keys": "docker ps",
-        "description": "Lists running active containers.",
-        "iconId": "list"
+        "description": "Types `docker ps` in the focused terminal; review and press Enter to run.",
+        "iconId": "list",
+        "inputText": true
       },
       {
         "name": "Compose Up",
         "keys": "docker compose up -d",
-        "description": "Starts stack in background mode.",
-        "iconId": "player-play"
+        "description": "Types `docker compose up -d` in the focused terminal; review and press Enter to run.",
+        "iconId": "player-play",
+        "inputText": true
       },
       {
         "name": "Compose Down",
         "keys": "docker compose down",
-        "description": "Stops and removes stack network.",
-        "iconId": "player-stop"
+        "description": "Types `docker compose down` in the focused terminal; review and press Enter to run.",
+        "iconId": "player-stop",
+        "inputText": true
       },
       {
         "name": "Stream Logs",
-        "keys": "docker logs -f",
-        "description": "Follows container output logs.",
-        "iconId": "file-text"
+        "keys": "docker compose logs -f",
+        "description": "Types `docker compose logs -f` in the focused terminal; review and press Enter to run.",
+        "iconId": "file-text",
+        "inputText": true
       },
       {
         "name": "Docker Build",
         "keys": "docker build -t app .",
-        "description": "Builds image from Dockerfile.",
-        "iconId": "tool"
+        "description": "Types `docker build -t app .` in the focused terminal; review and press Enter to run.",
+        "iconId": "tool",
+        "inputText": true
       },
       {
         "name": "Exec Shell",
-        "keys": "docker exec -it",
-        "description": "Opens bash terminal inside container.",
-        "iconId": "terminal-2"
+        "keys": "docker exec -it ",
+        "description": "Types `docker exec -it ` in the focused terminal; review and press Enter to run.",
+        "iconId": "terminal-2",
+        "inputText": true
       },
       {
         "name": "Stop All",
         "keys": "docker stop $(docker ps -q)",
-        "description": "Gracefully stops all running containers.",
-        "iconId": "power"
+        "description": "Types `docker stop $(docker ps -q)` in the focused terminal; review and press Enter to run.",
+        "iconId": "power",
+        "inputText": true
       },
       {
         "name": "System Prune",
-        "keys": "docker system prune -f",
-        "description": "Reclaims unused disk memory.",
-        "iconId": "trash"
+        "keys": "docker system prune",
+        "description": "Types `docker system prune` in the focused terminal; review and press Enter to run.",
+        "iconId": "trash",
+        "inputText": true
       },
       {
         "name": "Restart Stack",
         "keys": "docker compose restart",
-        "description": "Restarts container stack service.",
-        "iconId": "refresh"
+        "description": "Types `docker compose restart` in the focused terminal; review and press Enter to run.",
+        "iconId": "refresh",
+        "inputText": true
       }
     ],
     "dial": {
@@ -342,9 +379,9 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "iconId": "player-skip-forward"
       },
       "press": {
-        "name": "Inspect",
-        "keys": "Enter",
-        "description": "Inspects highlighted container.",
+        "name": "Clear Terminal",
+        "keys": "Ctrl+L",
+        "description": "Clears the focused terminal screen.",
         "iconId": "search"
       },
       "ccw": {
@@ -367,73 +404,82 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "name": "Inspect",
         "keys": "Ctrl+Shift+C",
         "description": "Activates element inspector picker.",
-        "iconId": "pointer"
+        "iconId": "pointer",
+        "macKeys": "Mod+Shift+C"
       },
       {
         "name": "Console",
         "keys": "Ctrl+Shift+J",
         "description": "Jumps straight to DevTools console.",
-        "iconId": "terminal-2"
+        "iconId": "terminal-2",
+        "macKeys": "Mod+Option+J"
       },
       {
         "name": "Network Tab",
         "keys": "Ctrl+Shift+E",
-        "description": "Inspects network waterfall requests.",
-        "iconId": "network"
+        "description": "Opens the Network panel in DevTools.",
+        "iconId": "network",
+        "macKeys": "Mod+Option+E"
       },
       {
         "name": "Responsive",
         "keys": "Ctrl+Shift+M",
         "description": "Toggles mobile device emulation.",
-        "iconId": "devices"
+        "iconId": "devices",
+        "macKeys": "Mod+Shift+M"
       },
       {
         "name": "Hard Reload",
         "keys": "Ctrl+Shift+R",
         "description": "Bypasses cache and hard reloads page.",
-        "iconId": "refresh"
+        "iconId": "refresh",
+        "macKeys": "Mod+Shift+R"
       },
       {
-        "name": "Clear Cache",
+        "name": "Clear Browsing Data",
         "keys": "Ctrl+Shift+Delete",
         "description": "Opens browser clear cache dialogue.",
-        "iconId": "trash"
+        "iconId": "trash",
+        "macKeys": "Mod+Shift+Delete"
       },
       {
-        "name": "Sources Debug",
+        "name": "Open Source File",
         "keys": "Ctrl+P",
-        "description": "Opens script source debugger.",
-        "iconId": "code"
+        "description": "Opens the file picker when DevTools is focused.",
+        "iconId": "code",
+        "macKeys": "Mod+P"
       },
       {
-        "name": "Performance",
-        "keys": "Ctrl+Shift+F",
-        "description": "Records performance profile timeline.",
-        "iconId": "gauge"
+        "name": "Performance Recording",
+        "keys": "Ctrl+E",
+        "description": "Starts or stops recording while the Performance panel is focused.",
+        "iconId": "gauge",
+        "macKeys": "Mod+E"
       },
       {
-        "name": "Tablet View",
-        "keys": "Ctrl+Alt+M",
-        "description": "Switches device to tablet preset.",
-        "iconId": "device-tablet"
+        "name": "Toggle DevTools",
+        "keys": "F12",
+        "description": "Opens or closes DevTools.",
+        "iconId": "device-tablet",
+        "macKeys": "Mod+Option+I"
       }
     ],
     "dial": {
       "cw": {
         "name": "Next Panel",
-        "keys": "Ctrl+]",
+        "keys": "Mod+]",
         "description": "Switches to next DevTools tab.",
         "iconId": "player-skip-forward"
       },
       "press": {
         "name": "Reload",
-        "keys": "Ctrl+R",
+        "keys": "Mod+R",
         "description": "Refreshes active browser page.",
         "iconId": "refresh"
       },
       "ccw": {
         "name": "Prev Panel",
-        "keys": "Ctrl+[",
+        "keys": "Mod+[",
         "description": "Switches to previous DevTools tab.",
         "iconId": "player-skip-back"
       }
@@ -500,8 +546,12 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "keys": "Mod+Z",
         "description": "Tap to undo, double tap to redo.",
         "multi": {
-          "onTap": "Mod+Z",
-          "doubleTap": "Mod+Shift+Z"
+          "onTap": "Ctrl+Z",
+          "doubleTap": "Ctrl+Shift+Z",
+          "macOnTap": "Mod+Z",
+          "macDoubleTap": "Mod+Shift+Z",
+          "winOnTap": "Ctrl+Z",
+          "winDoubleTap": "Ctrl+Shift+Z"
         },
         "iconId": "arrow-back-up"
       }
@@ -588,8 +638,12 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "keys": "Mod+Z",
         "description": "Tap to undo, double tap to redo.",
         "multi": {
-          "onTap": "Mod+Z",
-          "doubleTap": "Mod+Shift+Z"
+          "onTap": "Ctrl+Z",
+          "doubleTap": "Ctrl+Shift+Z",
+          "macOnTap": "Mod+Z",
+          "macDoubleTap": "Mod+Shift+Z",
+          "winOnTap": "Ctrl+Z",
+          "winDoubleTap": "Ctrl+Shift+Z"
         },
         "iconId": "arrow-back-up"
       }
@@ -726,14 +780,14 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "iconId": "vector-bezier"
       },
       {
-        "name": "Trim In/Out",
+        "name": "Trim Layer Start",
         "keys": "Alt+[",
-        "description": "Trims layer start point to current time.",
+        "description": "Trims the layer start to the current time.",
         "iconId": "arrows-left-right"
       },
       {
         "name": "Split Layer",
-        "keys": "Ctrl+Shift+D",
+        "keys": "Mod+Shift+D",
         "description": "Splits selected layer into two.",
         "iconId": "scissors"
       },
@@ -745,19 +799,19 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       {
         "name": "Render Queue",
-        "keys": "Ctrl+M",
+        "keys": "Mod+M",
         "description": "Sends composition to render queue.",
         "iconId": "movie"
       },
       {
         "name": "Pre-compose",
-        "keys": "Ctrl+Shift+C",
+        "keys": "Mod+Shift+C",
         "description": "Nests layers into pre-composition.",
         "iconId": "box"
       },
       {
         "name": "Null Object",
-        "keys": "Ctrl+Alt+Shift+Y",
+        "keys": "Mod+Alt+Shift+Y",
         "description": "Spawns new parent tracking Null.",
         "iconId": "crosshair"
       }
@@ -798,16 +852,18 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "iconId": "scissors"
       },
       {
-        "name": "Ripple Cut",
-        "keys": "Mod+Shift+X",
+        "name": "Cut Selection",
+        "keys": "Ctrl+X",
         "description": "Cuts clip and ripples timeline.",
-        "iconId": "scissors"
+        "iconId": "scissors",
+        "macKeys": "Mod+X"
       },
       {
         "name": "Transition",
-        "keys": "Mod+T",
+        "keys": "Ctrl+T",
         "description": "Applies standard cross dissolve.",
-        "iconId": "sparkles"
+        "iconId": "sparkles",
+        "macKeys": "Mod+T"
       },
       {
         "name": "Color Page",
@@ -817,7 +873,7 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       {
         "name": "Inspector",
-        "keys": "Mod+4",
+        "keys": "Shift+4",
         "description": "Opens clip video/audio inspector.",
         "iconId": "adjustments-horizontal"
       },
@@ -840,9 +896,9 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "iconId": "player-play"
       },
       {
-        "name": "Quick Export",
-        "keys": "Alt+Shift+K",
-        "description": "Opens fast rendering export.",
+        "name": "Deliver Page",
+        "keys": "Shift+8",
+        "description": "Opens the Deliver page.",
         "iconId": "device-floppy"
       }
     ],
@@ -889,15 +945,17 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       {
         "name": "Bevel",
-        "keys": "Mod+B",
+        "keys": "Ctrl+B",
         "description": "Bevels edges smoothly.",
-        "iconId": "vector-bezier"
+        "iconId": "vector-bezier",
+        "macKeys": "Mod+B"
       },
       {
         "name": "Loop Cut",
-        "keys": "Mod+R",
+        "keys": "Ctrl+R",
         "description": "Cuts edge loop ring.",
-        "iconId": "scissors"
+        "iconId": "scissors",
+        "macKeys": "Mod+R"
       },
       {
         "name": "Render",
@@ -906,9 +964,9 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "iconId": "camera"
       },
       {
-        "name": "Shade Smooth",
-        "keys": "W",
-        "description": "Toggles smooth geometry normals.",
+        "name": "Operator Search",
+        "keys": "F3",
+        "description": "Opens Blender operator search; type the operation you need.",
         "iconId": "sparkles"
       },
       {
@@ -924,9 +982,9 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "iconId": "video"
       },
       {
-        "name": "Solid / Wire",
+        "name": "Viewport Shading Pie",
         "keys": "Z",
-        "description": "Opens viewport shading pie menu.",
+        "description": "Opens the viewport shading pie menu.",
         "iconId": "box"
       }
     ],
@@ -991,9 +1049,10 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       {
         "name": "Component",
-        "keys": "Mod+Alt+K",
+        "keys": "Ctrl+Alt+K",
         "description": "Turns the selection into a component.",
-        "iconId": "box-multiple"
+        "iconId": "box-multiple",
+        "macKeys": "Mod+Option+K"
       },
       {
         "name": "Comment",
@@ -1122,7 +1181,7 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
   {
     "id": "canva",
     "title": "Canva Design",
-    "description": "Rapid graphics: text, elements, uploads, grouping, alignment, locking, and export download.",
+    "description": "Canvas shortcuts for adding and editing design elements. Some actions depend on the canvas or an element being focused.",
     "author": "Node",
     "hasPreview": true,
     "color": "#00c4cc",
@@ -1134,70 +1193,70 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "iconId": "typography"
       },
       {
-        "name": "Elements",
+        "name": "Add Circle",
         "keys": "C",
-        "description": "Opens stickers, shapes, graphics bin.",
+        "description": "Adds a circle to the design.",
         "iconId": "shape"
       },
       {
-        "name": "Uploads",
-        "keys": "Ctrl+U",
-        "description": "Opens image and asset uploads.",
+        "name": "Quick Actions",
+        "keys": "/",
+        "description": "Opens Canva quick actions.",
         "iconId": "cloud-upload"
       },
       {
         "name": "Duplicate",
-        "keys": "Ctrl+D",
+        "keys": "Mod+D",
         "description": "Duplicates selected element.",
         "iconId": "copy"
       },
       {
         "name": "Group",
-        "keys": "Ctrl+G",
+        "keys": "Mod+G",
         "description": "Groups elements together.",
         "iconId": "box-multiple"
       },
       {
-        "name": "Lock Element",
-        "keys": "Ctrl+Alt+L",
-        "description": "Locks element against movement.",
+        "name": "Toggle Side Panel",
+        "keys": "Mod+/",
+        "description": "Opens or closes the side panel.",
         "iconId": "lock"
       },
       {
-        "name": "Align Center",
-        "keys": "Ctrl+Shift+C",
-        "description": "Centers element on canvas.",
+        "name": "Undo",
+        "keys": "Mod+Z",
+        "description": "Undoes the last design change.",
         "iconId": "layout-columns"
       },
       {
-        "name": "Download",
-        "keys": "Ctrl+Shift+S",
-        "description": "Opens PNG/PDF download menu.",
+        "name": "Redo",
+        "keys": "Mod+Shift+Z",
+        "description": "Redoes the last undone design change.",
         "iconId": "download"
       },
       {
-        "name": "Fullscreen",
-        "keys": "Ctrl+Alt+P",
-        "description": "Presents design in full screen.",
+        "name": "Paste",
+        "keys": "Mod+V",
+        "description": "Pastes the current clipboard item into the design.",
         "iconId": "maximize"
       }
     ],
     "dial": {
       "cw": {
         "name": "Zoom In",
-        "keys": "Ctrl+=",
+        "keys": "Mod+=",
         "description": "Zooms in on Canva canvas.",
         "iconId": "maximize"
       },
       "press": {
         "name": "Reset View",
-        "keys": "Ctrl+0",
+        "keys": "Mod+0",
         "description": "Resets canvas zoom to 100%.",
         "iconId": "maximize"
       },
       "ccw": {
         "name": "Zoom Out",
-        "keys": "Ctrl+-",
+        "keys": "Mod+-",
         "description": "Zooms out of Canva canvas.",
         "iconId": "minimize"
       }
@@ -1206,7 +1265,7 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
   {
     "id": "audacity",
     "title": "Audacity Audio",
-    "description": "Audio production: record, cut, noise removal, amplify, compress, normalize, and WAV export.",
+    "description": "Audacity editing controls using built-in shortcuts. Effect-specific commands can be assigned separately in Audacity preferences.",
     "author": "Node",
     "hasPreview": true,
     "color": "#2b5cff",
@@ -1220,7 +1279,7 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       {
         "name": "Stop / Play",
         "keys": "Space",
-        "description": "Starts or stops timeline transport.",
+        "description": "Starts or stops playback.",
         "iconId": "player-play"
       },
       {
@@ -1230,46 +1289,52 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "iconId": "scissors"
       },
       {
-        "name": "Noise Filter",
-        "keys": "Ctrl+Alt+N",
+        "name": "Undo",
+        "keys": "Ctrl+Z",
         "description": "Applies learned noise reduction.",
-        "iconId": "waveform"
+        "iconId": "waveform",
+        "macKeys": "Mod+Z"
       },
       {
-        "name": "Amplify Gain",
-        "keys": "Ctrl+Alt+A",
+        "name": "Redo",
+        "keys": "Ctrl+Y",
         "description": "Boosts selected audio decibels.",
-        "iconId": "volume"
+        "iconId": "volume",
+        "macKeys": "Mod+Shift+Z"
       },
       {
-        "name": "Compressor",
-        "keys": "Ctrl+Alt+C",
+        "name": "Select All",
+        "keys": "Ctrl+A",
         "description": "Evens dynamic volume range.",
-        "iconId": "arrows-split"
+        "iconId": "arrows-split",
+        "macKeys": "Mod+A"
       },
       {
         "name": "Split Clip",
         "keys": "Ctrl+I",
         "description": "Splits track at cursor playhead.",
-        "iconId": "scissors"
+        "iconId": "scissors",
+        "macKeys": "Mod+I"
       },
       {
-        "name": "Normalize",
-        "keys": "Ctrl+Alt+M",
+        "name": "Repeat Last Effect",
+        "keys": "Ctrl+R",
         "description": "Normalizes peak volume to -1 dB.",
-        "iconId": "adjustments-horizontal"
+        "iconId": "adjustments-horizontal",
+        "macKeys": "Mod+R"
       },
       {
-        "name": "Export WAV",
+        "name": "Export Audio",
         "keys": "Ctrl+Shift+E",
-        "description": "Exports master audio to lossless WAV.",
-        "iconId": "file-export"
+        "description": "Opens Audacity’s Export Audio dialog.",
+        "iconId": "file-export",
+        "macKeys": "Mod+Shift+E"
       }
     ],
     "dial": {
       "cw": {
         "name": "Zoom Wave In",
-        "keys": "Ctrl+1",
+        "keys": "Mod+1",
         "description": "Zooms in on audio sample peaks.",
         "iconId": "maximize"
       },
@@ -1281,7 +1346,7 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       "ccw": {
         "name": "Zoom Wave Out",
-        "keys": "Ctrl+3",
+        "keys": "Mod+3",
         "description": "Zooms out across full track length.",
         "iconId": "minimize"
       }
@@ -1333,19 +1398,19 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       {
         "name": "Group Layers",
-        "keys": "Ctrl+G",
+        "keys": "Mod+G",
         "description": "Groups selected vector objects.",
         "iconId": "box-multiple"
       },
       {
         "name": "Pixel Persona",
-        "keys": "Ctrl+Alt+2",
+        "keys": "Mod+Alt+2",
         "description": "Toggles raster brush pixel workspace.",
         "iconId": "brush"
       },
       {
         "name": "Undo / Redo",
-        "keys": "Ctrl+Z",
+        "keys": "Mod+Z",
         "description": "Tap to undo, double tap to redo.",
         "multi": {
           "onTap": "Ctrl+Z",
@@ -1357,19 +1422,19 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
     "dial": {
       "cw": {
         "name": "Zoom In",
-        "keys": "Ctrl+=",
+        "keys": "Mod+=",
         "description": "Zooms into vector artwork.",
         "iconId": "maximize"
       },
       "press": {
         "name": "Zoom 100%",
-        "keys": "Ctrl+1",
+        "keys": "Mod+1",
         "description": "Snaps zoom to pixel-perfect 100%.",
         "iconId": "maximize"
       },
       "ccw": {
         "name": "Zoom Out",
-        "keys": "Ctrl+-",
+        "keys": "Mod+-",
         "description": "Zooms out of vector artwork.",
         "iconId": "minimize"
       }
@@ -1387,43 +1452,49 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "name": "AutoSum",
         "keys": "Alt+=",
         "description": "Inserts automatic SUM calculation formula.",
-        "iconId": "sum"
+        "iconId": "sum",
+        "macKeys": "Mod+Shift+T"
       },
       {
         "name": "Currency",
-        "keys": "Ctrl+Shift+$",
+        "keys": "Mod+Shift+$",
         "description": "Formats cell as local currency currency.",
         "iconId": "currency-dollar"
       },
       {
-        "name": "Filter / Sort",
+        "name": "Toggle Filter",
         "keys": "Ctrl+Shift+L",
-        "description": "Toggles table column filters.",
-        "iconId": "filter"
+        "description": "Turns AutoFilter on or off.",
+        "iconId": "filter",
+        "macKeys": "Ctrl+Shift+L"
       },
       {
-        "name": "Freeze Panes",
-        "keys": "Alt+W+F+F",
-        "description": "Freezes header row and columns.",
-        "iconId": "pin"
+        "name": "Undo",
+        "keys": "Mod+Z",
+        "description": "Undoes the last workbook change.",
+        "iconId": "pin",
+        "macKeys": "Ctrl+Shift+L"
       },
       {
-        "name": "Insert Row",
+        "name": "Insert Cells or Row",
         "keys": "Ctrl+Shift+Plus",
-        "description": "Inserts new blank spreadsheet row.",
-        "iconId": "table-plus"
+        "description": "Opens the insert cells dialog; select a full row first to insert a row.",
+        "iconId": "table-plus",
+        "macKeys": "Ctrl+Shift+Plus"
       },
       {
-        "name": "Delete Row",
+        "name": "Delete Cells or Row",
         "keys": "Ctrl+Minus",
-        "description": "Deletes highlighted row or column.",
-        "iconId": "table-minus"
+        "description": "Opens the delete cells dialog; select a full row first to delete a row.",
+        "iconId": "table-minus",
+        "macKeys": "Ctrl+Minus"
       },
       {
-        "name": "VLookup",
-        "keys": "Alt+M+Q",
-        "description": "Opens Lookup & Reference formulas.",
-        "iconId": "search"
+        "name": "Repeat Last Action",
+        "keys": "F4",
+        "description": "Repeats the last action when not editing a formula.",
+        "iconId": "search",
+        "macKeys": "Mod+F"
       },
       {
         "name": "New Sheet",
@@ -1432,8 +1503,8 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "iconId": "file-plus"
       },
       {
-        "name": "Insert Chart",
-        "keys": "Alt+F1",
+        "name": "Chart Sheet",
+        "keys": "F11",
         "description": "Generates embedded column chart.",
         "iconId": "chart-bar"
       }
@@ -1442,8 +1513,9 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       "cw": {
         "name": "Next Sheet",
         "keys": "Ctrl+Page Down",
-        "description": "Switches to next worksheet tab.",
-        "iconId": "player-skip-forward"
+        "description": "Switches to the next worksheet.",
+        "iconId": "player-skip-forward",
+        "macKeys": "Ctrl+Page Down"
       },
       "press": {
         "name": "Recalculate",
@@ -1454,8 +1526,9 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       "ccw": {
         "name": "Prev Sheet",
         "keys": "Ctrl+Page Up",
-        "description": "Switches to previous worksheet tab.",
-        "iconId": "player-skip-back"
+        "description": "Switches to the previous worksheet.",
+        "iconId": "player-skip-back",
+        "macKeys": "Ctrl+Page Up"
       }
     }
   },
@@ -1469,13 +1542,13 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
     "keys": [
       {
         "name": "Bold Text",
-        "keys": "Ctrl+B",
+        "keys": "Mod+B",
         "description": "Toggles bold text weighting.",
         "iconId": "bold"
       },
       {
         "name": "Italic Text",
-        "keys": "Ctrl+I",
+        "keys": "Mod+I",
         "description": "Toggles italic font style.",
         "iconId": "italic"
       },
@@ -1483,41 +1556,44 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "name": "Heading 1",
         "keys": "Ctrl+Alt+1",
         "description": "Applies primary Heading 1 style.",
-        "iconId": "heading"
+        "iconId": "heading",
+        "macKeys": "Mod+Option+1"
       },
       {
         "name": "Bullet List",
-        "keys": "Ctrl+Shift+L",
+        "keys": "Mod+Shift+L",
         "description": "Creates bulleted list item.",
         "iconId": "list"
       },
       {
         "name": "Insert Table",
-        "keys": "Alt+N+T",
-        "description": "Opens table insertion grid.",
-        "iconId": "table"
+        "keys": "Alt+N+T+I",
+        "description": "Inserts a table with the Windows ribbon sequence; saves the document on Mac.",
+        "iconId": "table",
+        "macKeys": "Mod+S",
+        "macName": "Save Document"
       },
       {
         "name": "Find/Replace",
-        "keys": "Ctrl+H",
+        "keys": "Mod+H",
         "description": "Opens Find & Replace dialog.",
         "iconId": "replace"
       },
       {
         "name": "Page Break",
-        "keys": "Ctrl+Enter",
+        "keys": "Mod+Enter",
         "description": "Inserts hard page break.",
         "iconId": "page-break"
       },
       {
         "name": "Add Comment",
-        "keys": "Ctrl+Alt+M",
+        "keys": "Mod+Alt+M",
         "description": "Inserts revision comment balloon.",
         "iconId": "message-plus"
       },
       {
         "name": "Word Count",
-        "keys": "Ctrl+Shift+G",
+        "keys": "Mod+Shift+G",
         "description": "Displays live document word count.",
         "iconId": "notes"
       }
@@ -1525,7 +1601,7 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
     "dial": {
       "cw": {
         "name": "Zoom In",
-        "keys": "Ctrl+WheelUp",
+        "keys": "Mod+WheelUp",
         "description": "Enlarges document view zoom.",
         "iconId": "maximize"
       },
@@ -1537,7 +1613,7 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       "ccw": {
         "name": "Zoom Out",
-        "keys": "Ctrl+WheelDown",
+        "keys": "Mod+WheelDown",
         "description": "Reduces document view zoom.",
         "iconId": "minimize"
       }
@@ -1553,51 +1629,59 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
     "keys": [
       {
         "name": "New Slide",
-        "keys": "Ctrl+M",
+        "keys": "Mod+M",
         "description": "Inserts a new presentation slide.",
-        "iconId": "presentation"
+        "iconId": "presentation",
+        "macKeys": "Mod+Shift+N"
       },
       {
         "name": "Present F5",
         "keys": "F5",
         "description": "Begins slideshow from first slide.",
-        "iconId": "slideshow"
+        "iconId": "slideshow",
+        "macKeys": "Mod+Shift+Return"
       },
       {
         "name": "Duplicate",
-        "keys": "Ctrl+D",
+        "keys": "Mod+D",
         "description": "Duplicates selected shape or slide.",
         "iconId": "copy"
       },
       {
         "name": "Group Shapes",
-        "keys": "Ctrl+G",
+        "keys": "Mod+G",
         "description": "Groups selected slide elements.",
         "iconId": "box-multiple"
       },
       {
         "name": "Bring Forward",
-        "keys": "Ctrl+Shift+]",
+        "keys": "Mod+Shift+]",
         "description": "Brings shape in front of layers.",
-        "iconId": "layers-intersect"
+        "iconId": "layers-intersect",
+        "macKeys": "Option+Shift+Mod+F"
       },
       {
-        "name": "Align Center",
-        "keys": "Alt+H+G+A+C",
+        "name": "Center Align",
+        "keys": "Ctrl+E",
         "description": "Centers object on presentation slide.",
-        "iconId": "layout-align-center"
+        "iconId": "layout-align-center",
+        "macKeys": "Mod+E"
       },
       {
-        "name": "Insert Shape",
-        "keys": "Alt+N+S+H",
-        "description": "Opens vector shapes drop-down.",
-        "iconId": "shape"
+        "name": "Insert Shape Search",
+        "keys": "Alt+Q",
+        "description": "Inserts a shape using the Windows ribbon sequence; undoes the last change on Mac.",
+        "iconId": "shape",
+        "macKeys": "Mod+Z",
+        "macName": "Undo"
       },
       {
         "name": "Text Box",
         "keys": "Alt+N+X",
-        "description": "Draws a new slide text box.",
-        "iconId": "letter-t"
+        "description": "Inserts a text box using the Windows ribbon sequence; saves the presentation on Mac.",
+        "iconId": "letter-t",
+        "macKeys": "Mod+S",
+        "macName": "Save Presentation"
       },
       {
         "name": "Slide Sorter",
@@ -1637,55 +1721,61 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
     "keys": [
       {
         "name": "Quick Search",
-        "keys": "Ctrl+P",
+        "keys": "Mod+P",
         "description": "Quickly jumps to any page or note.",
         "iconId": "search"
       },
       {
         "name": "New Page",
-        "keys": "Ctrl+N",
+        "keys": "Mod+N",
         "description": "Spawns new blank Notion document.",
         "iconId": "file-plus"
       },
       {
         "name": "To-Do Box",
         "keys": "[] ",
-        "description": "Creates interactive checkable task box.",
-        "iconId": "square-check"
+        "description": "Types [] in the focused Notion page to trigger its slash/Markdown shortcut.",
+        "iconId": "square-check",
+        "inputText": true
       },
       {
         "name": "Toggle List",
         "keys": "> ",
-        "description": "Creates collapsible nested list.",
-        "iconId": "chevron-right"
+        "description": "Types > in the focused Notion page to trigger its slash/Markdown shortcut.",
+        "iconId": "chevron-right",
+        "inputText": true
       },
       {
         "name": "Callout Box",
         "keys": "/callout",
-        "description": "Inserts highlighted callout tip card.",
-        "iconId": "bulb"
+        "description": "Types /callout in the focused Notion page to trigger its slash/Markdown shortcut.",
+        "iconId": "bulb",
+        "inputText": true
       },
       {
         "name": "Data Table",
         "keys": "/table",
-        "description": "Inserts inline Notion database table.",
-        "iconId": "table"
+        "description": "Types /table in the focused Notion page to trigger its slash/Markdown shortcut.",
+        "iconId": "table",
+        "inputText": true
       },
       {
         "name": "Code Block",
         "keys": "/code",
-        "description": "Inserts syntax-highlighted code cell.",
-        "iconId": "code"
+        "description": "Types /code in the focused Notion page to trigger its slash/Markdown shortcut.",
+        "iconId": "code",
+        "inputText": true
       },
       {
-        "name": "AI Assistant",
-        "keys": "Space",
+        "name": "Notion AI",
+        "keys": "Ctrl+Shift+J",
         "description": "Prompts Notion AI writer.",
-        "iconId": "sparkles"
+        "iconId": "sparkles",
+        "macKeys": "Mod+Shift+J"
       },
       {
         "name": "Dark Mode",
-        "keys": "Ctrl+Shift+L",
+        "keys": "Mod+Shift+L",
         "description": "Toggles dark and light mode themes.",
         "iconId": "moon"
       }
@@ -1721,15 +1811,16 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
     "keys": [
       {
         "name": "Quick Switch",
-        "keys": "Ctrl+K",
+        "keys": "Mod+K",
         "description": "Finds channels, direct messages, files.",
         "iconId": "search"
       },
       {
-        "name": "Mute Channel",
-        "keys": "Ctrl+Shift+M",
-        "description": "Mutes notifications for current channel.",
-        "iconId": "bell-off"
+        "name": "Mute Huddle",
+        "keys": "Ctrl+Shift+Space",
+        "description": "Toggles mute while in a Slack huddle.",
+        "iconId": "bell-off",
+        "macKeys": "Mod+Shift+Space"
       },
       {
         "name": "Mention @",
@@ -1745,31 +1836,31 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       {
         "name": "Code Snippet",
-        "keys": "Ctrl+Shift+Enter",
+        "keys": "Mod+Shift+Enter",
         "description": "Creates code and text snippet.",
         "iconId": "code"
       },
       {
         "name": "Search Slack",
-        "keys": "Ctrl+F",
+        "keys": "Mod+F",
         "description": "Searches conversation history.",
         "iconId": "search"
       },
       {
         "name": "Emoji React",
-        "keys": "Ctrl+Shift+\\",
+        "keys": "Mod+Shift+\\",
         "description": "Opens emoji reaction palette.",
         "iconId": "mood-smile"
       },
       {
         "name": "Join Huddle",
-        "keys": "Ctrl+Shift+H",
+        "keys": "Mod+Shift+H",
         "description": "Toggles live team voice huddle.",
         "iconId": "headphones"
       },
       {
         "name": "Set Status",
-        "keys": "Ctrl+Shift+Y",
+        "keys": "Mod+Shift+Y",
         "description": "Sets working status message.",
         "iconId": "user-check"
       }
@@ -1797,8 +1888,8 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
   },
   {
     "id": "zoom",
-    "title": "Zoom & Teams",
-    "description": "Conference room command: mic mute, camera toggle, screen sharing, participants, and raise hand.",
+    "title": "Zoom Meeting",
+    "description": "Zoom meeting controls. Shortcuts work while Zoom is focused; recording controls may depend on host permissions.",
     "author": "Node",
     "hasPreview": true,
     "color": "#2d8cff",
@@ -1806,56 +1897,65 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       {
         "name": "Mute Mic",
         "keys": "Alt+A",
-        "description": "Toggles audio microphone mute.",
-        "iconId": "microphone-off"
+        "description": "Zoom meeting shortcut (Alt+A on Windows).",
+        "iconId": "microphone-off",
+        "macKeys": "Mod+Shift+A"
       },
       {
         "name": "Video Cam",
         "keys": "Alt+V",
-        "description": "Toggles webcam video on or off.",
-        "iconId": "video-off"
+        "description": "Zoom meeting shortcut (Alt+V on Windows).",
+        "iconId": "video-off",
+        "macKeys": "Mod+Shift+V"
       },
       {
         "name": "Share Screen",
         "keys": "Alt+S",
-        "description": "Starts or stops screen broadcast.",
-        "iconId": "screen-share"
+        "description": "Zoom meeting shortcut (Alt+S on Windows).",
+        "iconId": "screen-share",
+        "macKeys": "Mod+Shift+S"
       },
       {
         "name": "Gallery View",
         "keys": "Alt+F1",
-        "description": "Switches to active speaker or gallery.",
-        "iconId": "layout-grid"
+        "description": "Zoom meeting shortcut (Alt+F1 on Windows).",
+        "iconId": "layout-grid",
+        "macKeys": "Mod+Shift+W"
       },
       {
         "name": "Meeting Chat",
         "keys": "Alt+H",
-        "description": "Toggles in-meeting chat sidebar.",
-        "iconId": "message"
+        "description": "Zoom meeting shortcut (Alt+H on Windows).",
+        "iconId": "message",
+        "macKeys": "Mod+Shift+H"
       },
       {
         "name": "Participants",
         "keys": "Alt+U",
-        "description": "Displays meeting participants list.",
-        "iconId": "users"
+        "description": "Zoom meeting shortcut (Alt+U on Windows).",
+        "iconId": "users",
+        "macKeys": "Mod+U"
       },
       {
         "name": "Raise Hand",
         "keys": "Alt+Y",
-        "description": "Toggles hand raise status.",
-        "iconId": "hand-stop"
+        "description": "Zoom meeting shortcut (Alt+Y on Windows).",
+        "iconId": "hand-stop",
+        "macKeys": "Option+Y"
       },
       {
         "name": "Record Call",
         "keys": "Alt+R",
-        "description": "Starts local or cloud recording.",
-        "iconId": "disc"
+        "description": "Zoom meeting shortcut (Alt+R on Windows).",
+        "iconId": "disc",
+        "macKeys": "Mod+Shift+R"
       },
       {
         "name": "Leave Meeting",
         "keys": "Alt+Q",
-        "description": "Prompts to leave or end meeting.",
-        "iconId": "phone-off"
+        "description": "Zoom meeting shortcut (Alt+Q on Windows).",
+        "iconId": "phone-off",
+        "macKeys": "Mod+W"
       }
     ],
     "dial": {
@@ -1868,8 +1968,9 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       "press": {
         "name": "Mute Mic",
         "keys": "Alt+A",
-        "description": "Toggles meeting microphone.",
-        "iconId": "microphone-off"
+        "description": "Toggles microphone mute.",
+        "iconId": "microphone-off",
+        "macKeys": "Mod+Shift+A"
       },
       "ccw": {
         "name": "Speaker Vol -",
@@ -1882,7 +1983,7 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
   {
     "id": "obs",
     "title": "OBS Studio",
-    "description": "Live streaming control: scenes, start stream, record, screenshot, and audio gain on the dial.",
+    "description": "OBS hotkey layout. These controls work only after matching bindings are assigned in OBS Settings > Hotkeys.",
     "author": "Node",
     "hasPreview": true,
     "color": "#2a2e33",
@@ -1890,55 +1991,56 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       {
         "name": "Start Stream",
         "keys": "Ctrl+F1",
-        "description": "Starts live broadcast stream.",
+        "description": "Assign Ctrl+F1 to “Start Stream” in OBS Settings > Hotkeys before use.",
         "iconId": "wifi"
       },
       {
         "name": "Record Call",
         "keys": "Ctrl+F2",
-        "description": "Toggles video recording to disk.",
+        "description": "Assign Ctrl+F2 to “Record Call” in OBS Settings > Hotkeys before use.",
         "iconId": "disc"
       },
       {
         "name": "Scene 1",
         "keys": "Ctrl+Shift+1",
-        "description": "Switches to Main Gameplay scene.",
+        "description": "Assign Ctrl+Shift+1 to “Scene 1” in OBS Settings > Hotkeys before use.",
         "iconId": "device-desktop"
       },
       {
         "name": "Scene 2",
         "keys": "Ctrl+Shift+2",
-        "description": "Switches to Full Camera scene.",
+        "description": "Assign Ctrl+Shift+2 to “Scene 2” in OBS Settings > Hotkeys before use.",
         "iconId": "video"
       },
       {
         "name": "Scene 3",
         "keys": "Ctrl+Shift+3",
-        "description": "Switches to Intermission scene.",
+        "description": "Assign Ctrl+Shift+3 to “Scene 3” in OBS Settings > Hotkeys before use.",
         "iconId": "presentation"
       },
       {
         "name": "Screenshot",
-        "keys": "Win+Shift+S",
-        "description": "Captures screen snapshot.",
-        "iconId": "camera"
+        "keys": "Ctrl+Alt+F12",
+        "description": "Assign Win+Shift+S to “Screenshot” in OBS Settings > Hotkeys before use.",
+        "iconId": "camera",
+        "macKeys": "Ctrl+Option+F12"
       },
       {
         "name": "Studio Mode",
         "keys": "Ctrl+Shift+S",
-        "description": "Toggles OBS Studio mode preview.",
+        "description": "Assign Ctrl+Shift+S to “Studio Mode” in OBS Settings > Hotkeys before use.",
         "iconId": "layout-columns"
       },
       {
         "name": "Mute Audio",
         "keys": "Ctrl+Shift+D",
-        "description": "Mutes desktop audio output.",
+        "description": "Assign Ctrl+Shift+D to “Mute Audio” in OBS Settings > Hotkeys before use.",
         "iconId": "volume-off"
       },
       {
         "name": "Virtual Cam",
         "keys": "Ctrl+Shift+V",
-        "description": "Toggles virtual webcam output.",
+        "description": "Assign Ctrl+Shift+V to “Virtual Cam” in OBS Settings > Hotkeys before use.",
         "iconId": "video"
       }
     ],
@@ -1975,55 +2077,64 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "name": "Mute Mic",
         "keys": "Ctrl+Shift+M",
         "description": "Toggles microphone mute.",
-        "iconId": "microphone-off"
+        "iconId": "microphone-off",
+        "macKeys": "Mod+Shift+M"
       },
       {
         "name": "Deafen",
         "keys": "Ctrl+Shift+D",
         "description": "Deafens audio output.",
-        "iconId": "headphones-off"
+        "iconId": "headphones-off",
+        "macKeys": "Mod+Shift+D"
       },
       {
         "name": "Screen Share",
         "keys": "Ctrl+Shift+S",
-        "description": "Toggles screen share stream.",
-        "iconId": "screen-share"
+        "description": "Example hotkey; assign the same binding to Screen Share in Discord Keybinds first.",
+        "iconId": "screen-share",
+        "macKeys": "Mod+Shift+S"
       },
       {
         "name": "Quick Switch",
         "keys": "Ctrl+K",
         "description": "Opens search & channel switcher.",
-        "iconId": "search"
+        "iconId": "search",
+        "macKeys": "Mod+K"
       },
       {
         "name": "Toggle Video",
         "keys": "Ctrl+Shift+V",
-        "description": "Toggles webcam on/off.",
-        "iconId": "video-off"
+        "description": "Example hotkey; assign the same binding to Toggle Video in Discord Keybinds first.",
+        "iconId": "video-off",
+        "macKeys": "Mod+Shift+V"
       },
       {
         "name": "Emoji Picker",
         "keys": "Ctrl+E",
         "description": "Opens emoji and gif selector.",
-        "iconId": "mood-smile"
+        "iconId": "mood-smile",
+        "macKeys": "Mod+E"
       },
       {
         "name": "Search",
         "keys": "Ctrl+F",
         "description": "Searches channel messages.",
-        "iconId": "search"
+        "iconId": "search",
+        "macKeys": "Mod+F"
       },
       {
         "name": "Settings",
         "keys": "Ctrl+,",
         "description": "Opens Discord user settings.",
-        "iconId": "settings"
+        "iconId": "settings",
+        "macKeys": "Mod+,"
       },
       {
         "name": "Push to Talk",
-        "keys": "Ctrl",
-        "description": "Activates push to talk voice.",
-        "iconId": "microphone"
+        "keys": "Ctrl+Shift+P",
+        "description": "Example keybind; assign the same binding to Push to Talk in Discord settings first.",
+        "iconId": "microphone",
+        "macKeys": "Mod+Shift+P"
       }
     ],
     "dial": {
@@ -2035,7 +2146,7 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       "press": {
         "name": "Mute Mic",
-        "keys": "Ctrl+Shift+M",
+        "keys": "Mod+Shift+M",
         "description": "Toggles mic mute.",
         "iconId": "microphone-off"
       },
@@ -2063,13 +2174,13 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
       },
       {
         "name": "Next Track",
-        "keys": "Ctrl+Right",
+        "keys": "Down",
         "description": "Skips to next song.",
         "iconId": "player-skip-forward"
       },
       {
         "name": "Prev Track",
-        "keys": "Ctrl+Left",
+        "keys": "Up",
         "description": "Returns to previous song.",
         "iconId": "player-skip-back"
       },
@@ -2083,29 +2194,32 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "name": "Shuffle",
         "keys": "Ctrl+S",
         "description": "Toggles shuffle mode.",
-        "iconId": "arrows-split"
+        "iconId": "arrows-split",
+        "macKeys": "Alt+S"
       },
       {
         "name": "Repeat",
         "keys": "Ctrl+R",
         "description": "Toggles repeat mode.",
-        "iconId": "refresh"
+        "iconId": "refresh",
+        "macKeys": "Alt+R"
       },
       {
         "name": "Search",
-        "keys": "Ctrl+L",
+        "keys": "Ctrl+K",
         "description": "Focuses Spotify search bar.",
-        "iconId": "search"
+        "iconId": "search",
+        "macKeys": "Mod+K"
       },
       {
         "name": "Queue",
-        "keys": "Ctrl+Q",
+        "keys": "Alt+Shift+Q",
         "description": "Opens upcoming play queue.",
         "iconId": "list"
       },
       {
         "name": "Mute Audio",
-        "keys": "Ctrl+Down",
+        "keys": "M",
         "description": "Mutes Spotify volume.",
         "iconId": "volume-off"
       }
@@ -2133,65 +2247,74 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
   },
   {
     "id": "windows",
-    "title": "Windows Power",
+    "title": "System Essentials",
     "description": "Multitasking essentials: quick link, task manager, snip, virtual desktops and system volume on the dial.",
     "author": "Node",
     "hasPreview": true,
     "color": "#0078d4",
     "keys": [
       {
-        "name": "Quick Link",
-        "keys": "Win+X",
-        "description": "Opens Windows Power User menu.",
-        "iconId": "power"
+        "name": "App Search",
+        "keys": "Win+Space",
+        "description": "Opens Windows Search.",
+        "iconId": "power",
+        "macKeys": "Mod+Space"
       },
       {
         "name": "Task Manager",
         "keys": "Ctrl+Shift+Esc",
         "description": "Opens Task Manager.",
-        "iconId": "gauge"
+        "iconId": "gauge",
+        "macKeys": "Mod+Option+Escape"
       },
       {
         "name": "Screen Snip",
         "keys": "Win+Shift+S",
         "description": "Opens Snipping Tool.",
-        "iconId": "camera"
+        "iconId": "camera",
+        "macKeys": "Shift+Mod+5"
       },
       {
         "name": "File Explorer",
         "keys": "Win+E",
-        "description": "Opens File Explorer.",
-        "iconId": "folder"
+        "description": "Opens File Explorer on Windows; in Finder, Command+N opens a new window on Mac.",
+        "iconId": "folder",
+        "macKeys": "Mod+N"
       },
       {
-        "name": "Run Dialog",
+        "name": "Run or Spotlight",
         "keys": "Win+R",
-        "description": "Opens Windows Run dialog.",
-        "iconId": "command"
+        "description": "Opens the Windows Run dialog.",
+        "iconId": "command",
+        "macKeys": "Mod+Space"
       },
       {
-        "name": "Action Center",
-        "keys": "Win+A",
-        "description": "Opens Quick Settings / Action Center.",
-        "iconId": "settings"
+        "name": "Lock Screen",
+        "keys": "Win+L",
+        "description": "Locks the screen (Windows+L on Windows, Control+Command+Q on Mac).",
+        "iconId": "settings",
+        "macKeys": "Ctrl+Mod+Q"
       },
       {
         "name": "Show Desktop",
         "keys": "Win+D",
         "description": "Minimizes all windows to desktop.",
-        "iconId": "home"
+        "iconId": "home",
+        "macKeys": "F11"
       },
       {
         "name": "Next Desktop",
         "keys": "Ctrl+Win+Right",
         "description": "Switches to next virtual desktop.",
-        "iconId": "player-skip-forward"
+        "iconId": "player-skip-forward",
+        "macKeys": "Ctrl+Right"
       },
       {
         "name": "Prev Desktop",
         "keys": "Ctrl+Win+Left",
         "description": "Switches to previous virtual desktop.",
-        "iconId": "player-skip-back"
+        "iconId": "player-skip-back",
+        "macKeys": "Ctrl+Left"
       }
     ],
     "dial": {
@@ -2296,6 +2419,114 @@ export const PRESET_CATALOG: readonly PresetCatalogEntry[] = [
         "keys": "Page Up",
         "description": "Scrolls up the conversation.",
         "iconId": "player-skip-back"
+      }
+    }
+  },
+  {
+    "id": "codex",
+    "title": "Codex",
+    "description": "Move through Codex chats, search project files, open review, and control the integrated terminal and panels.",
+    "author": "Node",
+    "hasPreview": true,
+    "color": "#6e56cf",
+    "keys": [
+      {
+        "name": "New Chat",
+        "keys": "Ctrl+Shift+O",
+        "description": "Starts a new Codex chat.",
+        "iconId": "sparkles",
+        "winKeys": "Ctrl+Shift+O",
+        "macKeys": "Mod+Shift+O"
+      },
+      {
+        "name": "New Standalone",
+        "keys": "Ctrl+Alt+O",
+        "macKeys": "Mod+Option+O",
+        "description": "Opens a new standalone Codex chat.",
+        "iconId": "file-plus",
+        "winKeys": "Ctrl+Alt+O"
+      },
+      {
+        "name": "Command Menu",
+        "keys": "Ctrl+K",
+        "description": "Opens the command menu.",
+        "iconId": "command",
+        "winKeys": "Ctrl+K",
+        "macKeys": "Mod+K"
+      },
+      {
+        "name": "Model Picker",
+        "keys": "Ctrl+Shift+M",
+        "description": "Opens the model picker.",
+        "iconId": "settings",
+        "winKeys": "Ctrl+Shift+M",
+        "macKeys": "Ctrl+Shift+M"
+      },
+      {
+        "name": "Terminal",
+        "keys": "Ctrl+Tilde",
+        "description": "Shows or hides the integrated terminal.",
+        "iconId": "terminal-2",
+        "winKeys": "Ctrl+Tilde",
+        "macKeys": "Ctrl+Tilde"
+      },
+      {
+        "name": "Bottom Panel",
+        "keys": "Ctrl+J",
+        "description": "Shows or hides the bottom panel.",
+        "iconId": "layout-columns",
+        "winKeys": "Ctrl+J",
+        "macKeys": "Mod+J"
+      },
+      {
+        "name": "Search Files",
+        "keys": "Ctrl+P",
+        "description": "Searches files in the active Codex workspace.",
+        "iconId": "file-search",
+        "winKeys": "Ctrl+P",
+        "macKeys": "Mod+P"
+      },
+      {
+        "name": "File Tree",
+        "keys": "Ctrl+Shift+E",
+        "description": "Shows or hides the workspace file tree.",
+        "iconId": "folders",
+        "winKeys": "Ctrl+Shift+E",
+        "macKeys": "Mod+Shift+E"
+      },
+      {
+        "name": "Review Tab",
+        "keys": "Ctrl+Shift+G",
+        "description": "Opens the Codex review tab.",
+        "iconId": "git-pull-request",
+        "winKeys": "Ctrl+Shift+G",
+        "macKeys": "Ctrl+Shift+G"
+      }
+    ],
+    "dial": {
+      "cw": {
+        "name": "Next Chat",
+        "keys": "Ctrl+Tab",
+        "description": "Switches to the next chat or tab.",
+        "iconId": "player-skip-forward",
+        "winKeys": "Ctrl+Tab",
+        "macKeys": "Ctrl+Tab"
+      },
+      "press": {
+        "name": "Toggle Terminal",
+        "keys": "Ctrl+Tilde",
+        "description": "Shows or hides the integrated terminal.",
+        "iconId": "terminal-2",
+        "winKeys": "Ctrl+Tilde",
+        "macKeys": "Ctrl+Tilde"
+      },
+      "ccw": {
+        "name": "Previous Chat",
+        "keys": "Ctrl+Shift+Tab",
+        "description": "Switches to the previous chat or tab.",
+        "iconId": "player-skip-back",
+        "winKeys": "Ctrl+Shift+Tab",
+        "macKeys": "Ctrl+Shift+Tab"
       }
     }
   }
