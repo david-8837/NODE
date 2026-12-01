@@ -122,7 +122,7 @@ describe('V1 regression: a resolved gesture is judged on its own binding', () =>
     const action = multi({ onTap: 'Ctrl + C', onHold: 'Layer 3' });
 
     controller.handleSlotEvent('r1c1', true, action);
-    timers.advance(250); // hold threshold reached -> onHold resolves
+    timers.advance(300); // hold threshold reached -> onHold resolves
     controller.handleSlotEvent('r1c1', false, action);
 
     expect(captured.layers).toEqual([2]);

@@ -1,6 +1,8 @@
 import { readAppSettings, type NativeActionResult, type SimulationToggleResult } from './appSettings';
 import { cheatSheetCommand } from './cheatSheet';
 import {
+  DEFAULT_HOLD_THRESHOLD_MS,
+  DEFAULT_TAPPING_TERM_MS,
   MultiActionGestureEngine,
   type MultiActionGestureBindings,
   type MultiActionTimerHost,
@@ -403,7 +405,9 @@ export function createHardwareTriggerController(
       if (multiConfig) {
         pendingActions.set(slotId, action);
         if (pressed) {
-          gestureEngine.handleKeyDown(slotId, multiConfig);
+          const termMs = multiConfig.tappingTermMs ?? DEFAULT_TAPPING_TERM_MS;
+          const holdMs = Math.max(termMs + 80, DEFAULT_HOLD_THRESHOLD_MS);
+          gestureEngine.handleKeyDown(slotId, { ...multiConfig, holdThresholdMs: holdMs });
         } else {
           gestureEngine.handleKeyUp(slotId);
         }

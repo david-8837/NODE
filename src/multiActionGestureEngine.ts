@@ -25,7 +25,8 @@ export interface ResolvedGestureEvent {
   binding: string;
 }
 
-export const DEFAULT_TAPPING_TERM_MS = 150;
+export const DEFAULT_TAPPING_TERM_MS = 200;
+export const DEFAULT_HOLD_THRESHOLD_MS = 280;
 export const MIN_TAPPING_TERM_MS = 50;
 export const MAX_TAPPING_TERM_MS = 2000;
 
@@ -91,7 +92,10 @@ export class MultiActionGestureEngine {
 
   public handleKeyDown(slotId: string, config: MultiActionGestureConfig): void {
     const tappingTermMs = clampTermMs(config.tappingTermMs, DEFAULT_TAPPING_TERM_MS);
-    const holdThresholdMs = clampTermMs(config.holdThresholdMs ?? config.tappingTermMs, tappingTermMs);
+    const holdThresholdMs = clampTermMs(
+      config.holdThresholdMs ?? config.tappingTermMs,
+      DEFAULT_HOLD_THRESHOLD_MS
+    );
     const existing = this.slots.get(slotId);
 
     // Ignore duplicate key-down while already pressed

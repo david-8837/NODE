@@ -139,6 +139,21 @@ describe('Multi-Action dispatch latency vs Basic Actions', () => {
     expect(c.dispatches[0].value).toBe('Ctrl + C');
   });
 
+  it('does not misclassify a slow 200ms physical tap as onHold', () => {
+    const c = clock();
+    installCapture(c);
+    const controller = createHardwareTriggerController(() => {}, () => {}, window, c.host);
+    const action = multi({ onTap: 'A', onHold: 'B', doubleTap: 'C' }, 200);
+
+    controller.handleSlotEvent('r1c1', true, action);
+    c.advance(200);
+    controller.handleSlotEvent('r1c1', false, action);
+    c.advance(200);
+
+    expect(c.dispatches).toHaveLength(1);
+    expect(c.dispatches[0].value).toBe('A');
+  });
+
   it('adds no per-action delay across a burst of 20 rapid presses', () => {
     const c = clock();
     installCapture(c);

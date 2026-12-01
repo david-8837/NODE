@@ -227,7 +227,7 @@ export function ActionCreatorMultiTab({
               <input
                 type="text"
                 inputMode="numeric"
-                placeholder="150"
+                placeholder="200"
                 value={tappingTermMs}
                 onChange={(e) =>
                   setTappingTermMs(e.target.value.replace(/[^0-9]/g, ''))
