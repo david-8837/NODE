@@ -374,7 +374,8 @@ button:disabled:focus-visible {
 }
 
 /* Action editor surfaces and controls */
-.dark .action-creator-drawer [class~="bg-white"]:not(:hover) {
+.dark .action-creator-drawer [class~="bg-white"]:not(button):not([role="button"]),
+.dark .action-creator-drawer button[class~="bg-white"]:not(:hover) {
   background-color: #27272a !important;
 }
 .dark .action-creator-drawer [class*="bg-[#e6e6e6]"],

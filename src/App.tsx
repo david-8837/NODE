@@ -342,7 +342,7 @@ export default function App() {
     onHold: '',
     tapHold: '',
   });
-  const [tappingTermMs, setTappingTermMs] = useState('250');
+  const [tappingTermMs, setTappingTermMs] = useState('150');
   const [activeGestureDropdown, setActiveGestureDropdown] =
     useState<MultiGestureKey | null>(null);
   const [gestureKeySearch, setGestureKeySearch] = useState('');
@@ -3138,7 +3138,7 @@ export default function App() {
               onHold: fromDisplay('onHold'),
               tapHold: fromDisplay('tapHold'),
             });
-        setTappingTermMs(String(execution?.kind === 'multi' ? execution.tappingTermMs ?? 250 : 250));
+        setTappingTermMs(String(execution?.kind === 'multi' ? execution.tappingTermMs ?? 150 : 150));
       } else if (tab === 'Smart-A') {
         const execution = existingItem.execution;
         const displaySmart = (existingItem.listLabel || '').match(/\((Text|Cmd|Web|App):\s*([\s\S]*)\)$/i);
@@ -3245,7 +3245,7 @@ export default function App() {
             .filter(([, value]) => value.trim())
             .map(([gesture, value]) => [gesture, value.trim()])
         ) as Partial<Record<MultiGestureKey, string>>,
-        tappingTermMs: Math.max(0, Number.parseInt(tappingTermMs, 10) || 250),
+        tappingTermMs: Math.max(0, Number.parseInt(tappingTermMs, 10) || 150),
       };
     } else if (creatorModalTab === 'Smart-A') {
       const val = smartSubTab === 'App'

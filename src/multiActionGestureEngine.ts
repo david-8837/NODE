@@ -25,7 +25,7 @@ export interface ResolvedGestureEvent {
   binding: string;
 }
 
-export const DEFAULT_TAPPING_TERM_MS = 220;
+export const DEFAULT_TAPPING_TERM_MS = 150;
 export const MIN_TAPPING_TERM_MS = 50;
 export const MAX_TAPPING_TERM_MS = 2000;
 

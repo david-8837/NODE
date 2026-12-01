@@ -129,7 +129,7 @@ describe('Multi-Action dispatch latency vs Basic Actions', () => {
     const c = clock();
     installCapture(c);
     const controller = createHardwareTriggerController(() => {}, () => {}, window, c.host);
-    const action = multi({ onTap: 'Ctrl + C', doubleTap: 'Ctrl + V' }, 220);
+    const action = multi({ onTap: 'Ctrl + C', doubleTap: 'Ctrl + V' }, DEFAULT_TAPPING_TERM_MS);
 
     controller.handleSlotEvent('r1c1', true, action);
     controller.handleSlotEvent('r1c1', false, action);

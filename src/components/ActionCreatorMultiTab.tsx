@@ -109,11 +109,11 @@ export function ActionCreatorMultiTab({
                             duration: 0.16,
                             ease: [0.32, 0.72, 0, 1],
                           }}
-                          className="absolute top-[30px] left-0 w-[154px] bg-white rounded-[16px] shadow-[0_6px_20px_rgba(0,0,0,0.12)] border border-black/[0.05] overflow-hidden z-50"
+                          className="absolute top-[30px] left-0 w-[154px] bg-white dark:bg-[#27272a] rounded-[16px] shadow-[0_6px_20px_rgba(0,0,0,0.12)] border border-black/[0.05] dark:border-white/10 overflow-hidden z-50"
                         >
                           {/* Top Search Bar */}
-                          <div className="h-[30px] bg-[#e6e6e6] px-[10px] flex items-center gap-[6px]">
-                            <Search className="w-[10.5px] h-[10.5px] text-[#555555] stroke-[2] shrink-0" />
+                          <div className="h-[30px] bg-[#e6e6e6] dark:bg-[#323236] px-[10px] flex items-center gap-[6px]">
+                            <Search className="w-[10.5px] h-[10.5px] text-[#555555] dark:text-zinc-300 stroke-[2] shrink-0" />
                             <input
                               type="text"
                               value={gestureKeySearch}
@@ -121,12 +121,12 @@ export function ActionCreatorMultiTab({
                                 setGestureKeySearch(e.target.value)
                               }
                               placeholder="Search a key"
-                              className="w-full bg-transparent text-[10px] text-[#333333] placeholder:text-[#9c9c9c] focus:outline-none"
+                              className="w-full bg-transparent text-[10px] text-[#333333] dark:text-zinc-100 placeholder:text-[#9c9c9c] dark:placeholder:text-zinc-400 focus:outline-none"
                             />
                           </div>
 
                           {/* Accordion Categories */}
-                          <div className="max-h-[268px] overflow-y-auto list-accordion-scroll divide-y divide-[#eeeeee]">
+                          <div className="max-h-[268px] overflow-y-auto list-accordion-scroll divide-y divide-[#eeeeee] dark:divide-white/10">
                             {basicKeySections
                               .filter((sec) => sec.title !== 'Internal')
                               .map((sec) => {
@@ -228,6 +228,7 @@ export function ActionCreatorMultiTab({
               <input
                 type="text"
                 inputMode="numeric"
+                placeholder="150"
                 value={tappingTermMs}
                 onChange={(e) =>
                   setTappingTermMs(e.target.value.replace(/[^0-9]/g, ''))
