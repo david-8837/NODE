@@ -1772,6 +1772,7 @@ export default function App() {
     handleConfirmDeleteProfile,
     handleCleanAndDeleteProfile,
     handleImportProfile,
+    handleInstallPreset,
   } = useProfileManager({
     profiles,
     setProfiles,
@@ -1792,6 +1793,8 @@ export default function App() {
     setDeletingProfileId,
     setProfileMenuOpen,
     setReferenceConflictModal,
+    setPreviewPreset,
+    setActiveNav,
     lastSyncedConfigKeyRef,
     showToast,
   });
@@ -3344,49 +3347,6 @@ export default function App() {
     setIconPickerOpen(false);
     setActiveGestureDropdown(null);
     setCreatorModalTab(null);
-  };
-
-  const handleInstallPreset = (preset: PresetItem) => {
-    if (isPresetInstalledInProfile(currentProfile, preset.id)) {
-      showToast(`${preset.title} is already installed in this profile.`);
-      return;
-    }
-    if (currentProfile.layers.length >= MAX_LAYER_COUNT) {
-      showToast(`A profile can have up to ${MAX_LAYER_COUNT} layers. Remove one first.`);
-      return;
-    }
-
-    const clonedLayer: LayerKeymap = JSON.parse(
-      JSON.stringify({
-        ...preset.layerKeymap,
-        presetId: preset.id,
-      })
-    );
-    const nextLayerIndex = currentProfile.layers.length;
-    const nextProfiles = profiles.map((profile, index) => {
-      if (index !== activeProfileIndex) return profile;
-      return { ...profile, layers: [...profile.layers, clonedLayer] };
-    });
-    const mergePresetItems = (existing: BasicTileItem[], incoming: BasicTileItem[]) => [
-      ...existing.filter((item) => !incoming.some((nextItem) => nextItem.id === item.id)),
-      ...incoming,
-    ];
-
-    setCustomItemsByTab((current) => ({
-      Action: mergePresetItems(current.Action, preset.actionItems.Action),
-      'Multi-A': mergePresetItems(current['Multi-A'], preset.actionItems['Multi-A']),
-      'Smart-A': mergePresetItems(current['Smart-A'], preset.actionItems['Smart-A']),
-    }));
-    pushState(nextProfiles);
-    void requestHardwareLayer(nextLayerIndex);
-    setPreviewPreset(null);
-    setActiveNav('Keymap');
-    const savedActionCount = preset.actionItems.Action.length + preset.actionItems['Multi-A'].length;
-    showToast(
-      `Installed ${preset.title} preset on Layer ${nextLayerIndex + 1}${
-        savedActionCount ? ` and saved ${savedActionCount} actions` : ''
-      }`
-    );
   };
 
   const filteredPresets = useMemo(
