@@ -210,7 +210,10 @@ describe('shared desktop action executor', () => {
     expect(() => resolveApplicationShortcutPath('C:\\Apps\\Code.exe', {
       platform: 'win32',
       fsModule: { statSync: vi.fn(() => ({ isFile: () => true })) },
-    })).toThrow(/absolute \.lnk file/i);
+    })).toThrow(/absolute \.lnk/i);
+    expect(resolveApplicationShortcutPath('shell:AppsFolder\\Microsoft.WindowsStore_8wekyb3d8bbwe!App', {
+      platform: 'win32',
+    })).toBe('shell:AppsFolder\\Microsoft.WindowsStore_8wekyb3d8bbwe!App');
 
     await executor.setSimulationEnabled(true);
     const result = await executor.execute({

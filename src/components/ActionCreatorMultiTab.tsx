@@ -128,7 +128,6 @@ export function ActionCreatorMultiTab({
                           {/* Accordion Categories */}
                           <div className="max-h-[268px] overflow-y-auto list-accordion-scroll divide-y divide-[#eeeeee] dark:divide-white/10">
                             {basicKeySections
-                              .filter((sec) => sec.title !== 'Internal')
                               .map((sec) => {
                                 const matchingItems = sec.items.filter((it) => {
                                   if (!gestureKeySearch.trim()) return true;

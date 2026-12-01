@@ -4,7 +4,7 @@ const path = require('path');
 const { fileURLToPath, pathToFileURL } = require('url');
 const { validateRp2040Uf2 } = require('./uf2Validator.cjs');
 const { createDesktopActionExecutor } = require('./desktopExecution.cjs');
-const { listInstalledApplications } = require('./installedApplications.cjs');
+const { listAllInstalledApplications } = require('./installedApplications.cjs');
 const { migrateLegacyUserData } = require('./userDataMigration.cjs');
 const { createCheatSheetController } = require('./cheatSheet.cjs');
 const { checkForAppUpdates, downloadUpdateInstaller, downloadFirmwareUf2 } = require('./updater.cjs');
@@ -28,6 +28,16 @@ const desktopActionExecutor = createDesktopActionExecutor({
   openExternal: (url) => shell.openExternal(url),
   openApplicationShortcut: async (shortcutPath) => {
     try {
+      if (typeof shortcutPath === 'string' && /^shell:AppsFolder\\/i.test(shortcutPath)) {
+        const { execFile } = require('node:child_process');
+        await new Promise((resolve, reject) => {
+          execFile('explorer.exe', [shortcutPath], { windowsHide: false }, (err) => {
+            if (err) reject(err);
+            else resolve();
+          });
+        });
+        return { success: true, message: 'Started application' };
+      }
       const error = await shell.openPath(shortcutPath);
       return error
         ? { success: false, error }
@@ -532,7 +542,7 @@ registerIpcHandlers({
   shell,
   validateRp2040Uf2,
   desktopActionExecutor,
-  listInstalledApplications,
+  listInstalledApplications: listAllInstalledApplications,
   checkForAppUpdates,
   downloadUpdateInstaller,
   downloadFirmwareUf2,

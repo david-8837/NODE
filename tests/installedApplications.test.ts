@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const {
   getWindowsApplicationRoots,
   listInstalledApplications,
+  listAllInstalledApplications,
 } = require('../electron/installedApplications.cjs');
 
 function fileEntry(name: string) {
@@ -153,5 +154,41 @@ describe('installed Windows application discovery', () => {
       apps: [],
       error: expect.stringContaining('Windows desktop app'),
     });
+  });
+
+  it('includes .url game shortcuts and merges StartApps (Microsoft Store, PWAs, Electron apps)', async () => {
+    const root = 'C:\\Users\\tester\\Desktop';
+    const urlPath = path.win32.join(root, 'Steam Game.url');
+    const fsModule = {
+      readdirSync: vi.fn(() => [fileEntry('Steam Game.url')]),
+      readFileSync: vi.fn(() => '[InternetShortcut]\nURL=steam://rungameid/12345\n'),
+      statSync: vi.fn(() => ({ isFile: () => true })),
+    };
+
+    const execFileFn = vi.fn((_cmd: string, _args: string[], _opts: unknown, cb: (err: Error | null, stdout: string) => void) => {
+      cb(null, JSON.stringify([
+        { Name: 'Minecraft for Windows', AppID: 'Microsoft.MinecraftUWP_8wekyb3d8bbwe!App' },
+        { Name: 'YouTube', AppID: 'Brave._crx_agimnkijcamfeangaknmldooml' },
+        { Name: 'Antigravity', AppID: 'electron.app.Antigravity' },
+      ]));
+    });
+
+    const result = await listAllInstalledApplications({
+      platform: 'win32',
+      env: {},
+      fsModule,
+      readShortcutLink: () => null,
+      roots: [root],
+      pathApi: path.win32,
+      execFileFn,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.apps).toEqual([
+      { name: 'Antigravity', shortcutPath: 'shell:AppsFolder\\electron.app.Antigravity' },
+      { name: 'Minecraft for Windows', shortcutPath: 'shell:AppsFolder\\Microsoft.MinecraftUWP_8wekyb3d8bbwe!App' },
+      { name: 'Steam Game', shortcutPath: urlPath },
+      { name: 'YouTube', shortcutPath: 'shell:AppsFolder\\Brave._crx_agimnkijcamfeangaknmldooml' },
+    ]);
   });
 });

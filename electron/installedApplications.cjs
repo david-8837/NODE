@@ -1,5 +1,6 @@
 'use strict';
 
+const { execFile } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -34,12 +35,15 @@ function isFile(filePath, fsModule) {
 
 function normalizeName(shortcutPath, pathApi) {
   return pathApi.basename(shortcutPath)
-    .replace(/\.lnk$/i, '')
+    .replace(/\.(lnk|url)$/i, '')
     .replace(/[\u0000-\u001f\u007f]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 120);
 }
+
+const SAFE_START_APP_ID_RE = /^[A-Za-z0-9._!{}\-\\() ]+$/;
+const SAFE_URL_SHORTCUT_SCHEME_RE = /^URL=(https?:\/\/|steam:\/\/|com\.epicgames\.launcher:\/\/|xbox:\/\/|ms-windows-store:\/\/)/im;
 
 /**
  * Find launchable Windows applications from the user's and machine's Start Menu
@@ -94,10 +98,34 @@ function listInstalledApplications({
         if (depth < MAX_SCAN_DEPTH) walk(entryPath, depth + 1);
         continue;
       }
-      if (typeof entry.isFile !== 'function' || !entry.isFile() || !/\.lnk$/i.test(entry.name)) continue;
+      if (typeof entry.isFile !== 'function' || !entry.isFile()) continue;
+      const ext = pathApi.extname(entry.name).toLowerCase();
+      if (ext !== '.lnk' && ext !== '.url') continue;
 
       inspectedShortcuts += 1;
       try {
+        if (ext === '.url') {
+          let content = '';
+          try {
+            content = typeof fsModule.readFileSync === 'function'
+              ? fsModule.readFileSync(entryPath, 'utf8')
+              : '';
+          } catch {
+            continue;
+          }
+          if (!SAFE_URL_SHORTCUT_SCHEME_RE.test(content)) continue;
+          const name = normalizeName(entryPath, pathApi);
+          if (!name) continue;
+          const urlKey = `url:${name.toLowerCase()}`;
+          if (seenLaunchers.has(urlKey)) continue;
+          seenLaunchers.add(urlKey);
+          applications.push({
+            name,
+            shortcutPath: pathApi.resolve(entryPath),
+          });
+          continue;
+        }
+
         const details = readShortcutLink(entryPath);
         if (!details || typeof details !== 'object') continue;
 
@@ -145,7 +173,81 @@ function listInstalledApplications({
   return { ok: true, apps: applications };
 }
 
+function parseStartAppsJson(rawStdout) {
+  if (typeof rawStdout !== 'string' || !rawStdout.trim()) return [];
+  const parsed = JSON.parse(rawStdout.trim());
+  const items = Array.isArray(parsed) ? parsed : [parsed];
+  const results = [];
+  for (const item of items) {
+    if (!item || typeof item !== 'object') continue;
+    const name = typeof item.Name === 'string'
+      ? item.Name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120)
+      : '';
+    const appId = typeof item.AppID === 'string' ? item.AppID.trim() : '';
+    if (!name || !appId || appId.includes('..') || !SAFE_START_APP_ID_RE.test(appId)) continue;
+    results.push({ name, shortcutPath: `shell:AppsFolder\\${appId}` });
+  }
+  return results;
+}
+
+function listWindowsStartApps({ execFileFn = execFile, timeoutMs = 4000 } = {}) {
+  return new Promise((resolve) => {
+    try {
+      execFileFn(
+        'powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-Command', '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-StartApps | Select-Object Name, AppID | ConvertTo-Json -Compress'],
+        { windowsHide: true, timeout: timeoutMs, maxBuffer: 2 * 1024 * 1024 },
+        (error, stdout) => {
+          if (error || !stdout) {
+            resolve([]);
+            return;
+          }
+          try {
+            resolve(parseStartAppsJson(stdout));
+          } catch {
+            resolve([]);
+          }
+        }
+      );
+    } catch {
+      resolve([]);
+    }
+  });
+}
+
+async function listAllInstalledApplications(options = {}) {
+  const baseResult = listInstalledApplications(options);
+  if (!baseResult.ok || options.platform !== 'win32') return baseResult;
+
+  const startApps = await listWindowsStartApps({
+    execFileFn: options.execFileFn || execFile,
+  });
+  if (startApps.length === 0) return baseResult;
+
+  const seenNames = new Set(baseResult.apps.map((entry) => entry.name.toLowerCase()));
+  const seenShortcuts = new Set(baseResult.apps.map((entry) => entry.shortcutPath.toLowerCase()));
+  const merged = [...baseResult.apps];
+
+  for (const appEntry of startApps) {
+    const nameKey = appEntry.name.toLowerCase();
+    const shortcutKey = appEntry.shortcutPath.toLowerCase();
+    if (seenNames.has(nameKey) || seenShortcuts.has(shortcutKey)) continue;
+    if (nameKey.includes('node studio') || nameKey.includes('uninstall')) continue;
+    seenNames.add(nameKey);
+    seenShortcuts.add(shortcutKey);
+    merged.push(appEntry);
+  }
+
+  merged.sort((left, right) =>
+    left.name.localeCompare(right.name, undefined, { sensitivity: 'base' })
+  );
+  return { ok: true, apps: merged };
+}
+
 module.exports = {
   getWindowsApplicationRoots,
   listInstalledApplications,
+  listAllInstalledApplications,
+  listWindowsStartApps,
+  parseStartAppsJson,
 };

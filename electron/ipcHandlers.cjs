@@ -178,13 +178,13 @@ function registerIpcHandlers({
     }
   });
   
-  ipcMain.handle('list-installed-applications', (event) => {
+  ipcMain.handle('list-installed-applications', async (event) => {
     if (!isTrustedRenderer(event)) {
       return { ok: false, apps: [], error: 'Untrusted renderer' };
     }
   
     try {
-      return listInstalledApplications({
+      return await listInstalledApplications({
         platform: process.platform,
         env: process.env,
         fsModule: fs,

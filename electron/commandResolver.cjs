@@ -263,8 +263,12 @@ function resolveApplicationShortcutPath(value, {
   if (/[\u0000-\u001f\u007f]/.test(raw)) {
     throw new Error('Application shortcut path contains control characters');
   }
-  if (!pathApi.isAbsolute(raw) || pathApi.extname(raw).toLowerCase() !== '.lnk') {
-    throw new Error('Application shortcut path must point to an absolute .lnk file');
+  if (/^shell:AppsFolder\\[A-Za-z0-9._!{}\-\\() ]+$/i.test(raw) && !raw.includes('..')) {
+    return raw;
+  }
+  const ext = pathApi.extname(raw).toLowerCase();
+  if (!pathApi.isAbsolute(raw) || (ext !== '.lnk' && ext !== '.url')) {
+    throw new Error('Application shortcut path must point to an absolute .lnk/.url file or shell:AppsFolder app ID');
   }
   if (!safePathExists(raw, fsModule)) throw new Error(`Application shortcut was not found: ${raw}`);
   return pathApi.normalize(raw);

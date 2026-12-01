@@ -213,7 +213,12 @@ export function ActionCreatorSmartTab({
                     <input
                       type="text"
                       value={smartAppValue}
-                      onFocus={() => setSmartAppDropdownOpen(true)}
+                      onFocus={() => {
+                        setSmartAppDropdownOpen(true);
+                        if (installedApplications.length === 0 && !installedApplicationsLoading) {
+                          void loadInstalledApplications();
+                        }
+                      }}
                       onChange={(e) => {
                         setSmartAppValue(e.target.value);
                         setSelectedSmartApplication(null);
