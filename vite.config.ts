@@ -179,6 +179,7 @@ export default defineConfig(() => {
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
     test: {
+      setupFiles: ['tests/setup.ts'],
       testTimeout: 15000,
       maxWorkers: 4,
       include: ['tests/**/*.{test,spec}.{ts,tsx}'],

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const mainSource = readFileSync(join(process.cwd(), 'electron/main.cjs'), 'utf8');
+const mainSource = readFileSync(join(process.cwd(), 'electron/smokeTests.cjs'), 'utf8');
 
 /**
  * The packaged Windows smoke tests run on a build runner with no Micro Pad

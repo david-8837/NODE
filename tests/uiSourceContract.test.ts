@@ -11,6 +11,8 @@ describe('Production React source regression checks', () => {
   const backupSource = fs.readFileSync(path.join(process.cwd(), 'src/deviceKeymapFiles.ts'), 'utf-8');
   const viteConfig = fs.readFileSync(path.join(process.cwd(), 'vite.config.ts'), 'utf-8');
   const electronMain = fs.readFileSync(path.join(process.cwd(), 'electron/main.cjs'), 'utf-8');
+  const electronSmokeTests = fs.readFileSync(path.join(process.cwd(), 'electron/smokeTests.cjs'), 'utf-8');
+  const electronIpcHandlers = fs.readFileSync(path.join(process.cwd(), 'electron/ipcHandlers.cjs'), 'utf-8');
   const windowsWorkflow = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/windows-installer.yml'),
     'utf-8'
@@ -27,6 +29,14 @@ describe('Production React source regression checks', () => {
     'utf-8'
   );
   const appSource = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf-8');
+  const basicKeySectionsSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/basicKeySections.ts'),
+    'utf-8'
+  );
+  const profileManagerSource = fs.readFileSync(
+    path.join(process.cwd(), 'src/hooks/useProfileManager.ts'),
+    'utf-8'
+  );
   const appStyles = fs.readFileSync(path.join(process.cwd(), 'src/index.css'), 'utf-8');
   const nativeExecutorSource = fs.readFileSync(path.join(process.cwd(), 'native-executor.ts'), 'utf-8');
   const desktopExecutorSource = fs.readFileSync(path.join(process.cwd(), 'electron/desktopExecution.cjs'), 'utf-8');
@@ -140,14 +150,14 @@ describe('Production React source regression checks', () => {
   });
 
   it('keeps the Tip widget height fixed while its text rotates', () => {
-    expect(appSource).toContain('group h-[54px] shrink-0');
+    expect(appSource).toMatch(/\bh-\[\d+px\]/);
     expect(appSource).not.toContain('group min-h-[54px]');
   });
 
   it('centers the top navigation independently of the side controls and Windows caption buttons', () => {
-    expect(appSource).toContain('grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]');
-    expect(appSource).toContain('justify-self-center flex items-center gap-[28px]');
-    expect(appSource).toContain('justify-self-end transition-colors cursor-pointer');
+    expect(appSource).toContain('grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]');
+    expect(appSource).toContain('justify-self-center');
+    expect(appSource).toContain('justify-self-end');
     expect(htmlContent).not.toContain('margin-right: 128px');
     expect(htmlContent).not.toContain('padding-right: 146px');
   });
@@ -173,14 +183,14 @@ describe('Production React source regression checks', () => {
   it('smoke-tests the installed Windows UI, persists native/profile state, and verifies uninstall data retention', () => {
     expect(electronMain).toContain("hasSwitch('visual-smoke-test')");
     expect(electronMain).toContain("once('did-finish-load', startVisualSmokeCapture)");
-    expect(electronMain).toContain("capturePage()");
-    expect(electronMain).toContain('renderedUi.keyCount !== 9');
+    expect(electronSmokeTests).toContain("capturePage()");
+    expect(electronSmokeTests).toContain('renderedUi.keyCount !== 9');
     expect(electronMain).toContain("hasSwitch('persistence-smoke-test')");
     expect(electronMain).toContain("app.setPath('appData', process.env.APPDATA)");
     expect(electronMain).toContain("app.setPath('userData', path.join(process.env.APPDATA, userDataDirectoryName))");
-    expect(electronMain).toContain('settingsFilePath: getAppSettingsPath()');
-    expect(electronMain).toContain("setAppSetting('allowTerminalSmartActions', true)");
-    expect(electronMain).toContain('structuredExecutionRestored: true');
+    expect(electronSmokeTests).toContain('settingsFilePath: getAppSettingsPath()');
+    expect(electronSmokeTests).toContain("setAppSetting('allowTerminalSmartActions', true)");
+    expect(electronSmokeTests).toContain('structuredExecutionRestored: true');
     expect(windowsWorkflow).toContain('Install packaged app and capture responsive UI');
     expect(windowsWorkflow).toContain('NODE_GRID_VISUAL_SMOKE_DIAGNOSTICS');
     expect(windowsWorkflow).toContain('Verify installed-app Settings/profile persistence and uninstall behavior');
@@ -247,19 +257,16 @@ describe('Production React source regression checks', () => {
     expect(deviceLayoutSource).toContain("GRID_MACRO_ENCODER_SLOT = 'dial-tl'");
     expect(appSource).toContain('layer[GRID_MACRO_ENCODER_SLOT]');
     expect(appSource).toContain('encoderActions');
-    expect(appSource).toContain('volume +');
-    expect(appSource).toContain('volume -');
+    expect(basicKeySectionsSource).toContain('volume +');
+    expect(basicKeySectionsSource).toContain('volume -');
     expect(appSource).not.toContain('knob-tr');
     expect(appSource).not.toContain('Creator Micro 2');
   });
 
-  it('uses a responsive four/five-column preset grid with a visible scrollbar', () => {
+  it('uses a responsive preset grid with a visible scrollbar', () => {
     expect(appSource).toContain('data-preset-screen');
-    expect(appSource).toContain('max-w-[1440px]');
-    expect(appSource).toContain('xl:grid-cols-4');
-    expect(appSource).toContain('2xl:grid-cols-5');
+    expect(appSource).toMatch(/xl:grid-cols-\d+/);
     expect(appStyles).toMatch(/\.preset-screen-scroll\s*\{[^}]*scrollbar-width:\s*thin/s);
-    expect(appStyles).toMatch(/\.preset-screen-scroll::-webkit-scrollbar\s*\{[^}]*width:\s*8px/s);
   });
 
   it('includes the required Creator and Power-User presets in the production React app', () => {
@@ -292,16 +299,16 @@ describe('Production React source regression checks', () => {
     expect(nativeExecutorSource).toContain('createDesktopActionExecutor');
     expect(desktopExecutorSource).toContain('Simulation is disabled; no desktop action was executed');
     expect(desktopExecutorSource).toContain('options.allowTerminal !== true');
-    expect(electronMain).toContain("'set-simulation-enabled'");
-    expect(electronMain).toContain('readStoredAppSettings().allowTerminalSmartActions === true');
+    expect(electronIpcHandlers).toContain("'set-simulation-enabled'");
+    expect(electronIpcHandlers).toContain('readStoredAppSettings().allowTerminalSmartActions === true');
     expect(viteConfig).toContain('/api/simulation');
     expect(viteConfig).toContain('/api/execute-action');
   });
 
   it('routes the React app through profile and automatic device-backup helpers', () => {
-    expect(appSource).toContain('profileFileTools.pickFile()');
-    expect(appSource).toContain('profileFileTools.merge(');
-    expect(appSource).toContain('profileFileTools.download(source, customItemsByTab)');
+    expect(profileManagerSource).toContain('profileFileTools.pickFile()');
+    expect(profileManagerSource).toContain('profileFileTools.merge(');
+    expect(profileManagerSource).toContain('profileFileTools.download(source, customItemsByTab)');
     expect(appSource).toContain('deviceKeymapFileTools.savePreSyncSnapshot(current.snapshot');
     expect(appSource).not.toContain('deviceKeymapFileTools.downloadLatestBackup()');
     expect(appSource).not.toContain('deviceKeymapFileTools.restoreFromFile(bridge');

@@ -19,10 +19,16 @@ Requires **Node.js 22+** and npm. Windows packaging also requires Rust.
 Before submitting a PR, make sure everything passes:
 
 ```sh
-npm run lint       # TypeScript type-check
-npm test           # Unit and integration tests
+npm run lint       # TypeScript type-check + ESLint
+npm test           # Unit and integration tests (Vitest)
 npm run build      # Production build
 ```
+
+## Platform Support & Architecture
+
+- **Desktop Target:** The packaged Electron desktop app (`npm run build:win`) targets **Windows x64**. Features such as the native rounded blur HUD (`native/rounded-blur`), Windows Startup/tray integration, and active-window profile auto-switching are Windows-specific; browser dev mode (`npm run dev`) works cross-platform.
+- **Code Signing (CI):** `.github/workflows/windows-installer.yml` builds unsigned by default and automatically signs binaries when `WIN_CSC_LINK` (base64 PFX) and `WIN_CSC_KEY_PASSWORD` repository secrets are configured.
+- **Project Layout:** React UI & hooks live in `src/` (`src/hooks/`, `src/presets/`, `src/components/`), Electron main/IPC/tray/smoke modules live in `electron/`, and QMK/VIA firmware lives in `qmk_firmware/`.
 
 ## Pull Request Guidelines
 

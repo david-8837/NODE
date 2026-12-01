@@ -3,6 +3,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const mainSource = readFileSync(join(process.cwd(), 'electron/main.cjs'), 'utf8');
+const settingsStoreSource = readFileSync(join(process.cwd(), 'electron/appSettingsStore.cjs'), 'utf8');
+const ipcHandlersSource = readFileSync(join(process.cwd(), 'electron/ipcHandlers.cjs'), 'utf8');
+const electronAutoStartSource = `${mainSource}\n${settingsStoreSource}\n${ipcHandlersSource}`;
 
 /** Extract the webPreferences object literal from the BrowserWindow construction. */
 function webPreferencesBlock(): string {
@@ -43,8 +46,8 @@ describe('Electron background execution of hardware-triggered gestures', () => {
     expect(mainSource).toContain("process.argv.includes('--hidden')");
     expect(mainSource).toContain("loginItemSettings?.wasOpenedAtLogin");
     expect(mainSource).toContain("!isAutoStartHidden()");
-    expect(mainSource).toContain("args: ['--hidden']");
-    expect(mainSource).toContain("$s.Arguments = '--hidden'");
+    expect(electronAutoStartSource).toContain("args: ['--hidden']");
+    expect(electronAutoStartSource).toContain("$s.Arguments = '--hidden'");
     expect(mainSource).toContain('app.requestSingleInstanceLock()');
     expect(mainSource).toContain("app.on('second-instance'");
     expect(mainSource).toContain("arg === '--hidden' || arg.includes('hidden')");

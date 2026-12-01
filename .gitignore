@@ -1,7 +1,7 @@
 node_modules/
 build/
 dist/
-dist_electron/
+dist_electron*/
 coverage/
 test-results/
 playwright-report/

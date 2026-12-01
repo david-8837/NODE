@@ -63,6 +63,11 @@ jobs:
         run: npx vitest run --reporter=default --reporter=github-actions
 
       - name: Build installer and ZIP
+        # Optional Windows code signing: add WIN_CSC_LINK (base64 PFX) and
+        # WIN_CSC_KEY_PASSWORD in GitHub repository secrets to sign binaries.
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
         run: npm run build:win
 
       - name: Install packaged app and capture responsive UI
@@ -282,7 +287,7 @@ jobs:
             }
           }
           if ($LASTEXITCODE -ne 0) { throw "Could not publish Windows release $tag" }
-          gh release edit $tag --latest
+          gh release edit $tag --prerelease=false --latest
           if ($LASTEXITCODE -ne 0) { throw "Could not mark Windows release $tag as latest" }
 
       - name: Upload Windows packages and visual check

@@ -7,23 +7,6 @@ import {
 import { ReferenceConflictModal } from './components/ReferenceConflictModal';
 import { cheatSheetCommand, cheatSheetSnapshot, createCheatSheetTriggerHandler } from './cheatSheet';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import codexPresetIcon from './assets/icons/codex.svg?no-inline';
-import chatgptPresetIcon from './assets/icons/chatgpt.svg?no-inline';
-import spotifyPresetIcon from './assets/icons/spotify.svg?no-inline';
-import discordPresetIcon from './assets/icons/discord.svg?no-inline';
-import obsPresetIcon from './assets/icons/obs.svg?no-inline';
-import zoomPresetIcon from './assets/icons/zoom.svg?no-inline';
-import notionPresetIcon from './assets/icons/notion.svg?no-inline';
-import excelPresetIcon from './assets/icons/excel.svg?no-inline';
-import wordPresetIcon from './assets/icons/word.svg?no-inline';
-import powerpointPresetIcon from './assets/icons/powerpoint.svg?no-inline';
-import framerPresetIcon from './assets/icons/framer.svg?no-inline';
-import canvaPresetIcon from './assets/icons/canva.svg?no-inline';
-import blenderPresetIcon from './assets/icons/blender.svg?no-inline';
-import vscodePresetIcon from './assets/icons/vscode.svg?no-inline';
-import githubPresetIcon from './assets/icons/github.svg?no-inline';
-import terminalPresetIcon from './assets/icons/terminal.svg?no-inline';
-import chromeDevtoolsPresetIcon from './assets/icons/chrome-devtools.svg?no-inline';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import DeviceConnectionGate from './DeviceConnectionGate';
 import {
@@ -76,6 +59,9 @@ import {
   useDeviceNotifications,
   useKeymapHistory,
   useAppSettings,
+  useAppUpdater,
+  useIconPicker,
+  useProfileManager,
 } from './hooks';
 import type {
   DeviceLayerStateEvent,
@@ -195,366 +181,15 @@ export type {
 
 declare const __APP_VERSION__: string;
 
-interface PersistedAppProfileState {
-  profiles: ProfileData[];
-  activeProfileIndex: number;
-  customItems: CustomItemsByTab;
-}
-
-interface BasicSection {
-  title: string;
-  listPreview: string;
-  items: BasicTileItem[];
-}
-
-const BASIC_KEY_SECTIONS: BasicSection[] = [
-  {
-    title: 'Alphanumerics',
-    listPreview: '[ blank, A, B, C, D, E... ]',
-    items: [
-      { id: 'none', main: '', listLabel: 'blank', macropadLabel: '', isClearIcon: true },
-      { id: 'A', main: 'A', macropadLabel: 'A' },
-      { id: 'B', main: 'B', macropadLabel: 'B' },
-      { id: 'C', main: 'C', macropadLabel: 'C' },
-      { id: 'D', main: 'D', macropadLabel: 'D' },
-      { id: 'E', main: 'E', macropadLabel: 'E' },
-      { id: 'F', main: 'F', macropadLabel: 'F' },
-      { id: 'G', main: 'G', macropadLabel: 'G' },
-      { id: 'H', main: 'H', macropadLabel: 'H' },
-      { id: 'I', main: 'I', macropadLabel: 'I' },
-      { id: 'J', main: 'J', macropadLabel: 'J' },
-      { id: 'K', main: 'K', macropadLabel: 'K' },
-      { id: 'L', main: 'L', macropadLabel: 'L' },
-      { id: 'M', main: 'M', macropadLabel: 'M' },
-      { id: 'N', main: 'N', macropadLabel: 'N' },
-      { id: 'O', main: 'O', macropadLabel: 'O' },
-      { id: 'P', main: 'P', macropadLabel: 'P' },
-      { id: 'Q', main: 'Q', macropadLabel: 'Q' },
-      { id: 'R', main: 'R', macropadLabel: 'R' },
-      { id: 'S', main: 'S', macropadLabel: 'S' },
-      { id: 'T', main: 'T', macropadLabel: 'T' },
-      { id: 'U', main: 'U', macropadLabel: 'U' },
-      { id: 'V', main: 'V', macropadLabel: 'V' },
-      { id: 'W', main: 'W', macropadLabel: 'W' },
-      { id: 'X', main: 'X', macropadLabel: 'X' },
-      { id: 'Y', main: 'Y', macropadLabel: 'Y' },
-      { id: 'Z', main: 'Z', macropadLabel: 'Z' },
-      { id: '1', top: '!', main: '1', listLabel: '1', macropadLabel: '1' },
-      { id: '2', top: '@', main: '2', listLabel: '2', macropadLabel: '2' },
-      { id: '3', top: '#', main: '3', listLabel: '3', macropadLabel: '3' },
-      { id: '4', top: '$', main: '4', listLabel: '4', macropadLabel: '4' },
-      { id: '5', top: '%', main: '5', listLabel: '5', macropadLabel: '5' },
-      { id: '6', top: '^', main: '6', listLabel: '6', macropadLabel: '6' },
-      { id: '7', top: '&', main: '7', listLabel: '7', macropadLabel: '7' },
-      { id: '8', top: '*', main: '8', listLabel: '8', macropadLabel: '8' },
-      { id: '9', top: '(', main: '9', listLabel: '9', macropadLabel: '9' },
-      { id: '0', top: ')', main: '0', listLabel: '0', macropadLabel: '0' },
-    ],
-  },
-  {
-    title: 'Glyphs',
-    listPreview: '[ -, =, [, ], \\, NUHS... ]',
-    items: [
-      { id: 'minus', top: '_', main: '-', listLabel: '-', macropadLabel: '-' },
-      { id: 'equal', top: '+', main: '=', listLabel: '=', macropadLabel: '=' },
-      { id: 'lbracket', top: '{', main: '[', listLabel: '[', macropadLabel: '[' },
-      { id: 'rbracket', top: '}', main: ']', listLabel: ']', macropadLabel: ']' },
-      { id: 'backslash', top: '|', main: '\\', listLabel: '\\', macropadLabel: '\\' },
-      { id: 'semicolon', top: ':', main: ';', listLabel: ';', macropadLabel: ';' },
-      { id: 'quote', top: '"', main: "'", listLabel: "'", macropadLabel: "'" },
-      { id: 'grave', top: '~', main: '`', listLabel: '`', macropadLabel: '`' },
-      { id: 'comma', top: '<', main: ',', listLabel: ',', macropadLabel: ',' },
-      { id: 'plus-glyph', main: '+', listLabel: '+', macropadLabel: '+' },
-      { id: 'ast-glyph', main: '*', listLabel: '*', macropadLabel: '*' },
-      { id: 'period', top: '>', main: '.', listLabel: '.', macropadLabel: '.' },
-      { id: 'slash', top: '?', main: '/', listLabel: '/', macropadLabel: '/' },
-    ],
-  },
-  {
-    title: 'Modifiers',
-    listPreview: '[ enter, esc, back, tab, space, ctrl... ]',
-    items: [
-      { id: 'enter', main: 'enter', macropadLabel: 'ent' },
-      { id: 'esc', main: 'esc', macropadLabel: 'esc' },
-      { id: 'back', main: 'back', macropadLabel: 'bksp' },
-      { id: 'tab', main: 'tab', macropadLabel: 'tab' },
-      { id: 'space', main: 'space', macropadLabel: 'spc' },
-      { id: 'ctrl', main: 'ctrl', macropadLabel: 'ctrl' },
-      { id: 'shift', main: 'shift', macropadLabel: 'shft' },
-      { id: 'alt', main: 'alt', macropadLabel: 'alt' },
-      { id: 'win', main: 'win', macropadLabel: 'win' },
-      { id: 'rctrl', main: 'right\nctrl', listLabel: 'right ctrl', macropadLabel: 'rctl' },
-      { id: 'rshift', main: 'right\nshift', listLabel: 'right shift', macropadLabel: 'rshf' },
-      { id: 'ralt', main: 'right\nalt', listLabel: 'right alt', macropadLabel: 'ralt' },
-      { id: 'rwin', main: 'right\nwin', listLabel: 'right win', macropadLabel: 'rwin' },
-      { id: 'lock', main: 'lock', macropadLabel: 'lock' },
-      { id: 'scrolllock', main: 'scroll lock', macropadLabel: 'scrl' },
-      { id: 'numlock', main: 'num lock', macropadLabel: 'num' },
-      { id: 'prtsc', main: 'print\nscreen', listLabel: 'print screen', macropadLabel: 'prts' },
-      { id: 'pause', main: 'pause', macropadLabel: 'paus' },
-      { id: 'insert', main: 'insert', macropadLabel: 'ins' },
-      { id: 'home', main: 'home', macropadLabel: 'home' },
-      { id: 'pgup', main: 'page up', macropadLabel: 'pgup' },
-      { id: 'pgdn', main: 'page\ndown', listLabel: 'page down', macropadLabel: 'pgdn' },
-      { id: 'delete', main: 'delete', macropadLabel: 'del' },
-      { id: 'end', main: 'end', macropadLabel: 'end' },
-      { id: 'arr-r', main: '→', listLabel: 'right arrow', macropadLabel: '→', arrowDir: 'right' },
-      { id: 'arr-l', main: '←', listLabel: 'left arrow', macropadLabel: '←', arrowDir: 'left' },
-      { id: 'arr-d', main: '↓', listLabel: 'down arrow', macropadLabel: '↓', arrowDir: 'down' },
-      { id: 'arr-u', main: '↑', listLabel: 'up arrow', macropadLabel: '↑', arrowDir: 'up' },
-    ],
-  },
-  {
-    title: 'Function keys (F)',
-    listPreview: '[ F1, F2, F3, F4, F5, F6... ]',
-    items: Array.from({ length: 24 }, (_, i) => ({
-      id: `F${i + 1}`,
-      main: `F${i + 1}`,
-      macropadLabel: `F${i + 1}`,
-    })),
-  },
-  {
-    title: 'Number pad',
-    listPreview: '[ /, *, -, +, num enter, 1... ]',
-    items: [
-      { id: 'num-div', main: '/', listLabel: 'num /', macropadLabel: '/' },
-      { id: 'num-mul', main: '*', listLabel: 'num *', macropadLabel: '*' },
-      { id: 'num-sub', main: '-', listLabel: 'num -', macropadLabel: '-' },
-      { id: 'num-add', main: '+', listLabel: 'num +', macropadLabel: '+' },
-      { id: 'num-ent', main: 'num enter', macropadLabel: 'nent' },
-      { id: 'num-1', main: '1', listLabel: 'num 1', macropadLabel: '1' },
-      { id: 'num-2', main: '2', listLabel: 'num 2', macropadLabel: '2' },
-      { id: 'num-3', main: '3', listLabel: 'num 3', macropadLabel: '3' },
-      { id: 'num-4', main: '4', listLabel: 'num 4', macropadLabel: '4' },
-      { id: 'num-5', main: '5', listLabel: 'num 5', macropadLabel: '5' },
-      { id: 'num-6', main: '6', listLabel: 'num 6', macropadLabel: '6' },
-      { id: 'num-7', main: '7', listLabel: 'num 7', macropadLabel: '7' },
-      { id: 'num-8', main: '8', listLabel: 'num 8', macropadLabel: '8' },
-      { id: 'num-9', main: '9', listLabel: 'num 9', macropadLabel: '9' },
-      { id: 'num-0', main: '0', listLabel: 'num 0', macropadLabel: '0' },
-      { id: 'num-dot', main: '.', listLabel: 'num .', macropadLabel: '.' },
-      { id: 'num-eq', main: '=', listLabel: 'num =', macropadLabel: '=' },
-      { id: 'num-comma', main: ',', listLabel: 'num ,', macropadLabel: ',' },
-    ],
-  },
-  {
-    title: 'Media keys',
-    listPreview: '[ mute, volume +, volume -, next track,...',
-    items: [
-      { id: 'mute', main: 'mute', macropadLabel: 'mute' },
-      { id: 'vol-up', main: 'volume +', macropadLabel: 'vol+' },
-      { id: 'vol-dn', main: 'volume -', macropadLabel: 'vol-' },
-      { id: 'next-trk', main: 'next track', macropadLabel: 'next' },
-      {
-        id: 'prev-trk',
-        main: 'previous\ntrack',
-        listLabel: 'previous track',
-        macropadLabel: 'prev',
-      },
-      { id: 'm-stop', main: 'media stop', macropadLabel: 'stop' },
-      { id: 'play', main: 'play', macropadLabel: 'play' },
-      {
-        id: 'ffwd',
-        main: 'fast\nforward',
-        listLabel: 'fast forward',
-        macropadLabel: 'ffwd',
-      },
-      { id: 'rwnd', main: 'rewind', macropadLabel: 'rwnd' },
-    ],
-  },
-  {
-    title: 'Mouse keys',
-    listPreview: '[ left click, right click, middle click, wh... ]',
-    items: [
-      { id: 'btn-1', main: 'left\nclick', listLabel: 'left click', macropadLabel: 'L-Clk' },
-      { id: 'btn-2', main: 'right\nclick', listLabel: 'right click', macropadLabel: 'R-Clk' },
-      { id: 'btn-3', main: 'middle\nclick', listLabel: 'middle click', macropadLabel: 'M-Clk' },
-      { id: 'btn-4', main: 'mouse 4', listLabel: 'mouse 4', macropadLabel: 'M4' },
-      { id: 'btn-5', main: 'mouse 5', listLabel: 'mouse 5', macropadLabel: 'M5' },
-      { id: 'wh-up', main: 'wheel\nup', listLabel: 'wheel up', macropadLabel: 'Wh-Up' },
-      { id: 'wh-down', main: 'wheel\ndown', listLabel: 'wheel down', macropadLabel: 'Wh-Dn' },
-      { id: 'wh-left', main: 'wheel\nleft', listLabel: 'wheel left', macropadLabel: 'Wh-L' },
-      { id: 'wh-right', main: 'wheel\nright', listLabel: 'wheel right', macropadLabel: 'Wh-R' },
-      { id: 'ms-up', main: 'mouse\n↑', listLabel: 'mouse up', macropadLabel: 'M-↑' },
-      { id: 'ms-down', main: 'mouse\n↓', listLabel: 'mouse down', macropadLabel: 'M-↓' },
-      { id: 'ms-left', main: 'mouse\n←', listLabel: 'mouse left', macropadLabel: 'M-←' },
-      { id: 'ms-right', main: 'mouse\n→', listLabel: 'mouse right', macropadLabel: 'M-→' },
-    ],
-  },
-  {
-    title: 'Extra Keys',
-    listPreview: '[ power down, sleep, stop, bright up, b...',
-    items: [
-      {
-        id: 'pwr',
-        main: 'power\ndown',
-        listLabel: 'power down',
-        macropadLabel: 'pwr',
-      },
-      { id: 'slp', main: 'sleep', macropadLabel: 'slp' },
-      { id: 'brt-up', main: 'bright up', macropadLabel: 'brt+' },
-      {
-        id: 'brt-dn',
-        main: 'bright\ndown',
-        listLabel: 'bright down',
-        macropadLabel: 'brt-',
-      },
-    ],
-  },
-
-];
-
-const INITIAL_PROFILES: ProfileData[] = [
-  {
-    id: 'default',
-    name: 'Default Profile',
-    color: '#0051ff',
-    layers: [INITIAL_LAYER_1],
-  },
-];
-
-function isRecordValue(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function normalizeProfileForEditor(profile: ProfileData): ProfileData {
-  const defaultEncoder = INITIAL_LAYER_1[GRID_MACRO_ENCODER_SLOT];
-  const rawLayers = Array.isArray(profile.layers) && profile.layers.length > 0
-    ? profile.layers.slice(0, MAX_LAYER_COUNT)
-    : [INITIAL_LAYER_1];
-  const layers = rawLayers.map((layer) => {
-    const normalized = { ...INITIAL_LAYER_1, ...layer } as LayerKeymap;
-    const rawSlots = (layer as Record<string, unknown>).slots as Record<string, unknown> | undefined;
-    for (const slot of GRID_MACRO_KEY_SLOTS) {
-      const incoming = (layer[slot] as unknown) ?? (rawSlots?.[slot] as unknown);
-      normalized[slot] = {
-        ...INITIAL_LAYER_1[slot],
-        ...(isRecordValue(incoming) ? incoming : {}),
-      } as KeyAssignment;
-    }
-
-    const incomingEncoder = (layer[GRID_MACRO_ENCODER_SLOT] as unknown) ?? (rawSlots?.[GRID_MACRO_ENCODER_SLOT] as unknown);
-    const encoder = isRecordValue(incomingEncoder) ? incomingEncoder : {};
-    const incomingDial = (layer as Record<string, unknown>).dial;
-    const incomingActions = encoder.encoderActions || (isRecordValue(incomingDial) ? incomingDial : {});
-    const encoderActions = isRecordValue(incomingActions) ? incomingActions : {};
-    const mergeEncoderAction = (direction: EncoderSubActionId): EncoderSubBinding => {
-      const fallback = defaultEncoder.encoderActions![direction];
-      const incoming = encoderActions[direction];
-      return {
-        ...fallback,
-        ...(isRecordValue(incoming) ? incoming : {}),
-      } as EncoderSubBinding;
-    };
-    normalized[GRID_MACRO_ENCODER_SLOT] = {
-      ...defaultEncoder,
-      ...encoder,
-      encoderActions: {
-        cw: mergeEncoderAction('cw'),
-        press: mergeEncoderAction('press'),
-        ccw: mergeEncoderAction('ccw'),
-      },
-    } as KeyAssignment;
-    return normalized;
-  });
-
-  return { ...profile, layers };
-}
-
-function normalizeCustomItemsForEditor(items: CustomItemsByTab): CustomItemsByTab {
-  const normalizeTab = (tab: Exclude<MappingTabId, 'Basic'>) =>
-    items[tab].map((item) => ({
-      ...item,
-      macropadLabel: item.macropadLabel?.trim() ? item.macropadLabel : item.main,
-    }));
-
-  return {
-    Action: normalizeTab('Action'),
-    'Multi-A': normalizeTab('Multi-A'),
-    'Smart-A': normalizeTab('Smart-A'),
-  };
-}
-
-function loadSavedProfileState(): PersistedAppProfileState | null {
-  if (typeof window === 'undefined' || !profileFileTools) return null;
-
-  try {
-    const text = window.localStorage.getItem(PROFILE_FILE_STORAGE_KEY);
-    if (!text) return null;
-
-    const saved = JSON.parse(text) as Record<string, unknown>;
-    if (!saved || typeof saved !== 'object' || !Array.isArray(saved.profiles)) return null;
-    const savedProfiles = saved.profiles.slice(0, MAX_PROFILE_COUNT);
-
-    // New profiles may be saved before the user types a name. Validate the
-    // stored state with the same schema as imports, using a temporary display
-    // name and restoring the intentional blank name after validation.
-    const profilesForValidation = savedProfiles.map((profile) => {
-      if (!profile || typeof profile !== 'object' || Array.isArray(profile)) return profile;
-      const candidate = profile as Record<string, unknown>;
-      const boundedLayers = Array.isArray(candidate.layers)
-        ? candidate.layers.slice(0, MAX_LAYER_COUNT)
-        : candidate.layers;
-      return typeof candidate.name === 'string' && candidate.name.trim()
-        ? { ...candidate, layers: boundedLayers }
-        : { ...candidate, name: 'Untitled Profile', layers: boundedLayers };
-    });
-    const parsed = profileFileTools.parse(JSON.stringify({
-      ...saved,
-      profiles: profilesForValidation,
-    }));
-
-    parsed.profiles.forEach((profile, index) => {
-      const original = savedProfiles[index];
-      if (!original || typeof original !== 'object' || Array.isArray(original)) return;
-      const originalName = (original as Record<string, unknown>).name;
-      if (typeof originalName === 'string' && !originalName.trim()) {
-        profile.name = originalName;
-      }
-    });
-
-    return {
-      profiles: (parsed.profiles as unknown as ProfileData[]).map(normalizeProfileForEditor),
-      activeProfileIndex: parsed.activeProfileIndex,
-      customItems: normalizeCustomItemsForEditor(
-        parsed.customItems as unknown as CustomItemsByTab
-      ),
-    };
-  } catch {
-    return null;
-  }
-}
-
-const TIPS = [
-  {
-    lines: ['Actions can contain other', 'actions or smart-actions'],
-    dot: 0,
-  },
-  {
-    lines: [
-      'You can switch to another layer',
-      'when holding a key by assigning',
-      'a temp-layer to it',
-    ],
-    dot: 1,
-  },
-  {
-    lines: ['You can open your favorite app', 'with a smart-action'],
-    dot: 1,
-  },
-  {
-    lines: ['Multiactions can contain actions', 'and smart-actions'],
-    dot: 1,
-  },
-  {
-    lines: ['If you need more layers you can', 'create another profile'],
-    dot: 2,
-  },
-  {
-    lines: ['You can assign icons to actions,', 'multiactions and smart-actions'],
-    dot: 2,
-  },
-];
+import { BASIC_KEY_SECTIONS, type BasicSection } from './basicKeySections';
+import {
+  INITIAL_PROFILES,
+  TIPS,
+  isRecordValue,
+  loadSavedProfileState,
+  normalizeCustomItemsForEditor,
+  normalizeProfileForEditor,
+} from './profilePersistence';
 
 export default function App() {
   const prefersReducedMotion = useReducedMotion();
@@ -643,28 +278,6 @@ export default function App() {
   const [newCustomBinding, setNewCustomBinding] = useState('');
   const [selectedIconId, setSelectedIconId] = useState<string | undefined>(undefined);
   const [selectedEmoji, setSelectedEmoji] = useState<string | undefined>(undefined);
-  const [iconPickerOpen, setIconPickerOpen] = useState(false);
-  const [iconPickerTab, setIconPickerTab] = useState<'Icon' | 'Emoji'>('Icon');
-  const [iconPickerSearch, setIconPickerSearch] = useState('');
-  const [iconPickerShowAll, setIconPickerShowAll] = useState(false);
-  const [iconPickerPage, setIconPickerPage] = useState(0);
-  const [selectableEmojiList, setSelectableEmojiList] = useState<EmojiCatalogEntry[]>([]);
-  const iconCatalog = useMemo(() => buildIconCatalog(getMacroIconLibrary()), []);
-  const iconSearchResults = useMemo(
-    () =>
-      searchIconCatalog(
-        iconCatalog,
-        iconPickerSearch,
-        ICON_SEARCH_PAGE_SIZE,
-        iconPickerShowAll,
-        iconPickerPage * ICON_SEARCH_PAGE_SIZE
-      ),
-    [iconCatalog, iconPickerSearch, iconPickerShowAll, iconPickerPage]
-  );
-
-  useEffect(() => {
-    if (!iconPickerOpen) setIconPickerPage(0);
-  }, [iconPickerOpen]);
 
   // Rotary rotation limitation modal & suppression preference
   const [rotaryLimitationModal, setRotaryLimitationModal] = useState<{
@@ -942,12 +555,6 @@ export default function App() {
   );
   const [firmwareCheckPending, setFirmwareCheckPending] = useState(false);
   const [firmwareAutoFlashPending, setFirmwareAutoFlashPending] = useState(false);
-  const [appUpdateCheckPending, setAppUpdateCheckPending] = useState(false);
-  const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult | null>(null);
-  const dismissedUpdateVersionRef = useRef<string | null>(null);
-  const [updateDownloadStatus, setUpdateDownloadStatus] = useState<UpdateDownloadStatus>('idle');
-  const [updateDownloadProgress, setUpdateDownloadProgress] = useState<UpdateDownloadProgress | null>(null);
-  const [updateDownloadError, setUpdateDownloadError] = useState<string | null>(null);
   const [activePressedSlot, setActivePressedSlot] = useState<string | null>(null);
   const rotaryVisualTimerRef = useRef<number | null>(null);
   const keyPressTimersRef = useRef<Record<string, number>>({});
@@ -1449,6 +1056,34 @@ export default function App() {
     }, 2200);
   };
 
+  const {
+    appUpdateCheckPending,
+    availableUpdate,
+    updateDownloadStatus,
+    updateDownloadProgress,
+    updateDownloadError,
+    handleCheckAppUpdate,
+    handleDownloadAndInstallUpdate,
+    dismissUpdate,
+  } = useAppUpdater(showToast);
+
+  const {
+    iconPickerOpen,
+    setIconPickerOpen,
+    iconPickerTab,
+    iconPickerSearch,
+    setIconPickerSearch,
+    iconPickerShowAll,
+    setIconPickerShowAll,
+    iconPickerPage,
+    setIconPickerPage,
+    selectableEmojiList,
+    iconCatalog,
+    iconSearchResults,
+    handleToggleIconPicker,
+    handleIconPickerTabChange,
+  } = useIconPicker(getMacroIconLibrary, showToast);
+
   useEffect(() => {
     if (savedProfileState) return;
     void (async () => {
@@ -1943,32 +1578,6 @@ export default function App() {
     presetOs,
   ]);
 
-  const ensureEmojiCatalog = async () => {
-    if (selectableEmojiList.length > 0) return true;
-    try {
-      const catalog = await import('./emojiCatalog');
-      setSelectableEmojiList(catalog.SELECTABLE_EMOJI_LIST);
-      return true;
-    } catch {
-      showToast('Could not load the emoji choices');
-      return false;
-    }
-  };
-
-  const handleToggleIconPicker = async () => {
-    if (iconPickerOpen) {
-      setIconPickerOpen(false);
-      return;
-    }
-    if (iconPickerTab === 'Emoji' && !(await ensureEmojiCatalog())) return;
-    setIconPickerOpen(true);
-  };
-
-  const handleIconPickerTabChange = async (tab: 'Icon' | 'Emoji') => {
-    if (tab === 'Emoji' && !(await ensureEmojiCatalog())) return;
-    setIconPickerTab(tab);
-  };
-
   const handleAppSettingChange = async (key: AppSettingKey, value: boolean | string | number) => {
     const tools = window.nodeStudioAppSettings ?? createAppSettingsTools(window);
     const result = await tools.set(key, value);
@@ -2086,89 +1695,6 @@ export default function App() {
     };
   }, [deviceStatus.state, layerLedConfigs]);
 
-  const handleCheckAppUpdate = async () => {
-    setAppUpdateCheckPending(true);
-    try {
-      const tools = window.nodeStudioAppSettings ?? createAppSettingsTools(window);
-      const result = await tools.checkForUpdates?.();
-      if (!result) {
-        showToast('App update checking is only available in the desktop application.');
-        return;
-      }
-      if (!result.ok) {
-        showToast(`Update check failed: ${result.error || 'Unknown error'}`);
-        return;
-      }
-      if (result.hasUpdate) {
-        dismissedUpdateVersionRef.current = null;
-        setUpdateDownloadStatus('idle');
-        setUpdateDownloadProgress(null);
-        setUpdateDownloadError(null);
-        setAvailableUpdate(result);
-      } else {
-        showToast(`NODE Studio is up to date (v${result.currentVersion}).`);
-      }
-    } catch (error) {
-      showToast(`Update check failed: ${error instanceof Error ? error.message : String(error)}`);
-    } finally {
-      setAppUpdateCheckPending(false);
-    }
-  };
-
-  const handleDownloadAndInstallUpdate = async () => {
-    if (!availableUpdate?.downloadUrl) return;
-    setUpdateDownloadStatus('downloading');
-    setUpdateDownloadProgress({ percent: 0, receivedBytes: 0, totalBytes: 0 });
-    setUpdateDownloadError(null);
-    try {
-      const tools = window.nodeStudioAppSettings ?? createAppSettingsTools(window);
-      const result = await tools.downloadAndInstallUpdate?.({
-        downloadUrl: availableUpdate.downloadUrl,
-        assetName: availableUpdate.assetName,
-      });
-      if (!result?.ok) {
-        setUpdateDownloadStatus('error');
-        setUpdateDownloadError(result?.error || 'Failed to download and launch installer');
-        return;
-      }
-      setUpdateDownloadStatus('installing');
-    } catch (error) {
-      setUpdateDownloadStatus('error');
-      setUpdateDownloadError(error instanceof Error ? error.message : String(error));
-    }
-  };
-
-  useEffect(() => {
-    if (!window.electronAPI?.isElectron) return;
-    const unsubscribeProgress = window.electronAPI.onUpdateDownloadProgress?.((progress) => {
-      setUpdateDownloadProgress(progress);
-    });
-
-    const runSilentCheck = async () => {
-      try {
-        const result = await window.electronAPI?.checkForUpdates?.();
-        if (result?.ok && result.hasUpdate && result.latestVersion !== dismissedUpdateVersionRef.current) {
-          setAvailableUpdate((prev) => prev ?? result);
-        }
-      } catch {
-        // Silent background check ignores network/offline errors
-      }
-    };
-
-    const startupTimer = window.setTimeout(() => {
-      void runSilentCheck();
-    }, 3500);
-    const periodicTimer = window.setInterval(() => {
-      void runSilentCheck();
-    }, 4 * 60 * 60 * 1000);
-
-    return () => {
-      window.clearTimeout(startupTimer);
-      window.clearInterval(periodicTimer);
-      if (typeof unsubscribeProgress === 'function') unsubscribeProgress();
-    };
-  }, []);
-
   const flashSimulatedPress = (slotId: string) => {
     setActivePressedSlot(slotId);
     window.setTimeout(() => {
@@ -2234,109 +1760,41 @@ export default function App() {
     if (next) setProfiles(next);
   };
 
-  const handleAddLayer = () => {
-    if (currentProfile.layers.length >= MAX_LAYER_COUNT) {
-      showToast(`A profile can have up to ${MAX_LAYER_COUNT} layers. Remove one first.`);
-      return;
-    }
-    const blankLayer: LayerKeymap = JSON.parse(JSON.stringify(INITIAL_LAYER_1));
-    const nextProfiles = profiles.map((p, idx) =>
-      idx === activeProfileIndex
-        ? { ...p, layers: [...p.layers, blankLayer] }
-        : p
-    );
-    pushState(nextProfiles);
-    if (deviceStatus.state === 'connected') {
-      triggerSyncFeedback('syncing');
-    }
-    // Editing the new layer selects it on the device as well.
-    void requestHardwareLayer(currentProfile.layers.length);
-    setLayerToolbarOpen(true);
-    setLayerDeleteConfirm(false);
-  };
-
-  const handleClearLayer = (layerIdx: number) => {
-    const blankLayer: LayerKeymap = JSON.parse(JSON.stringify(INITIAL_LAYER_1));
-    const nextProfiles = profiles.map((p, idx) =>
-      idx === activeProfileIndex
-        ? {
-            ...p,
-            layers: p.layers.map((layer, lIdx) => (lIdx === layerIdx ? blankLayer : layer)),
-          }
-        : p
-    );
-    pushState(nextProfiles);
-    if (deviceStatus.state === 'connected') {
-      triggerSyncFeedback('syncing');
-    }
-    setSelectedKey(null);
-    setSelectedEncoderSub(null);
-    showToast(`Cleared Layer ${layerIdx + 1} (Undo available)`);
-  };
-
-  const handleRemoveLayer = (layerIdx: number) => {
-    if (currentProfile.layers.length <= 1) {
-      const resetLayer: LayerKeymap = JSON.parse(JSON.stringify(INITIAL_LAYER_1));
-      const nextProfiles = profiles.map((p, idx) =>
-        idx === activeProfileIndex ? { ...p, layers: [resetLayer] } : p
-      );
-      pushState(nextProfiles);
-      if (deviceStatus.state === 'connected') {
-        triggerSyncFeedback('syncing');
-      }
-      setLayerDeleteConfirm(false);
-      setLayerToolbarOpen(false);
-      return;
-    }
-    const retainedLayers = currentProfile.layers.filter((_, i) => i !== layerIdx);
-    if (referencesAtOrAfter(retainedLayers, 'layer', layerIdx) || referencesAtOrAfter(customItemsByTab, 'layer', layerIdx)) {
-      const conflicts = findReferenceConflicts([currentProfile], customItemsByTab, 'layer', layerIdx);
-      setReferenceConflictModal({
-        open: true,
-        kind: 'layer',
-        targetIndex: layerIdx,
-        targetName: `Layer ${layerIdx + 1}`,
-        conflicts,
-      });
-      setLayerDeleteConfirm(false);
-      return;
-    }
-    const nextProfiles = profiles.map((p, idx) =>
-      idx === activeProfileIndex
-        ? { ...p, layers: p.layers.filter((_, i) => i !== layerIdx) }
-        : p
-    );
-    pushState(nextProfiles);
-    if (deviceStatus.state === 'connected') {
-      triggerSyncFeedback('syncing');
-    }
-    void requestHardwareLayer(Math.max(0, activeLayerIndex - 1));
-    setLayerDeleteConfirm(false);
-  };
-
-  const handleCleanAndDeleteLayer = (layerIdx: number) => {
-    const { profiles: cleanedProfiles, customItemsByTab: cleanedCustom } = cleanReferenceConflicts(
-      profiles,
-      customItemsByTab,
-      'layer',
-      layerIdx
-    );
-    if (cleanedCustom) {
-      setCustomItemsByTab(cleanedCustom);
-    }
-    const nextProfiles = (cleanedProfiles as ProfileData[]).map((p, idx) =>
-      idx === activeProfileIndex
-        ? { ...p, layers: p.layers.filter((_: unknown, i: number) => i !== layerIdx) }
-        : p
-    );
-    pushState(nextProfiles);
-    if (deviceStatus.state === 'connected') {
-      triggerSyncFeedback('syncing');
-    }
-    void requestHardwareLayer(Math.max(0, activeLayerIndex - 1));
-    setReferenceConflictModal(null);
-    showToast(`Cleaned references and deleted Layer ${layerIdx + 1}`);
-  };
+  const {
+    handleAddLayer,
+    handleClearLayer,
+    handleRemoveLayer,
+    handleCleanAndDeleteLayer,
+    handleDuplicateProfile,
+    handleExportProfile,
+    handleAddProfile,
+    handleUpdateProfileName,
+    handleConfirmDeleteProfile,
+    handleCleanAndDeleteProfile,
+    handleImportProfile,
+  } = useProfileManager({
+    profiles,
+    setProfiles,
+    activeProfileIndex,
+    currentProfile,
+    activeLayerIndex,
+    customItemsByTab,
+    setCustomItemsByTab,
+    pushState,
+    selectProfileInApp,
+    deviceConnected: deviceStatus.state === 'connected',
+    triggerSyncFeedback,
+    requestHardwareLayer,
+    setSelectedKey,
+    setSelectedEncoderSub,
+    setLayerToolbarOpen,
+    setLayerDeleteConfirm,
+    setDeletingProfileId,
+    setProfileMenuOpen,
+    setReferenceConflictModal,
+    lastSyncedConfigKeyRef,
+    showToast,
+  });
 
   const handleUpdateKeyAssignment = (
     slotId: KeySlotId,
@@ -3931,168 +3389,6 @@ export default function App() {
     );
   };
 
-  const handleDuplicateProfile = (idx: number) => {
-    if (profiles.length >= MAX_PROFILE_COUNT) {
-      showToast(`A browser can store up to ${MAX_PROFILE_COUNT} profiles. Delete one first.`);
-      return;
-    }
-    const source = profiles[idx];
-    if (!source) return;
-    const duplicated: ProfileData = {
-      id: `prof-${Date.now()}`,
-      name: `${source.name} Copy`,
-      color: source.color,
-      layers: JSON.parse(JSON.stringify(source.layers)),
-    };
-    const next = [...profiles, duplicated];
-    pushState(next);
-    selectProfileInApp(next.length - 1, duplicated.layers.length);
-    showToast(`Duplicated "${source.name}"`);
-  };
-
-  const handleExportProfile = (idx: number) => {
-    const source = profiles[idx];
-    if (!source) return;
-    if (!profileFileTools) {
-      showToast('Profile export tools are unavailable');
-      return;
-    }
-
-    const result = profileFileTools.download(source, customItemsByTab);
-    if (!result.ok) {
-      showToast(`Profile export failed: ${result.error || 'unknown error'}`);
-      return;
-    }
-    showToast(`Exported "${source.name || 'Untitled Profile'}"`);
-  };
-
-  const handleAddProfile = () => {
-    if (profiles.length >= MAX_PROFILE_COUNT) {
-      showToast(`A browser can store up to ${MAX_PROFILE_COUNT} profiles. Delete one first.`);
-      return;
-    }
-    const nextProf: ProfileData = {
-      id: `prof-${Date.now()}`,
-      name: getNextProfileDefaultName(profiles),
-      color: '#0051ff',
-      layers: [JSON.parse(JSON.stringify(INITIAL_LAYER_1))],
-    };
-    const next = [...profiles, nextProf];
-    pushState(next);
-    selectProfileInApp(next.length - 1, nextProf.layers.length);
-    setDeletingProfileId(null);
-  };
-
-  const handleUpdateProfileName = (profileIndex: number, newName: string) => {
-    const next = profiles.map((profile, idx) =>
-      idx === profileIndex ? { ...profile, name: newName } : profile
-    );
-    setProfiles(next);
-  };
-
-  const handleConfirmDeleteProfile = (idx: number) => {
-    if (profiles.length <= 1) {
-      const resetProf: ProfileData = {
-        id: `prof-${Date.now()}`,
-        name: 'Default Profile',
-        color: '#0051ff',
-        layers: [JSON.parse(JSON.stringify(INITIAL_LAYER_1))],
-      };
-      pushState([resetProf]);
-      selectProfileInApp(0, resetProf.layers.length);
-      setDeletingProfileId(null);
-      return;
-    }
-    const next = profiles.filter((_, i) => i !== idx);
-    if (referencesAtOrAfter(next, 'profile', idx) || referencesAtOrAfter(customItemsByTab, 'profile', idx)) {
-      const conflicts = findReferenceConflicts(profiles, customItemsByTab, 'profile', idx);
-      setReferenceConflictModal({
-        open: true,
-        kind: 'profile',
-        targetIndex: idx,
-        targetName: profiles[idx]?.name || `Profile ${idx + 1}`,
-        conflicts,
-      });
-      setDeletingProfileId(null);
-      return;
-    }
-    pushState(next);
-    lastSyncedConfigKeyRef.current = '';
-    const nextIdx = activeProfileIndex > idx ? activeProfileIndex - 1 : Math.min(activeProfileIndex, next.length - 1);
-    selectProfileInApp(nextIdx, (next[nextIdx] ?? next[0])?.layers.length ?? 1);
-    setDeletingProfileId(null);
-  };
-
-  const handleCleanAndDeleteProfile = (idx: number) => {
-    const targetName = profiles[idx]?.name || `Profile ${idx + 1}`;
-    const { profiles: cleanedProfiles, customItemsByTab: cleanedCustom } = cleanReferenceConflicts(
-      profiles,
-      customItemsByTab,
-      'profile',
-      idx
-    );
-    if (cleanedCustom) {
-      setCustomItemsByTab(cleanedCustom);
-    }
-    const next = (cleanedProfiles as ProfileData[]).filter((_, i) => i !== idx);
-    pushState(next);
-    lastSyncedConfigKeyRef.current = '';
-    const nextIdx = activeProfileIndex > idx ? activeProfileIndex - 1 : Math.min(activeProfileIndex, next.length - 1);
-    selectProfileInApp(nextIdx, (next[nextIdx] ?? next[0])?.layers.length ?? 1);
-    setReferenceConflictModal(null);
-    showToast(`Cleaned references and deleted ${targetName}`);
-  };
-
-  const handleImportProfile = async () => {
-    if (!profileFileTools) {
-      showToast('Profile import tools are unavailable');
-      return;
-    }
-
-    try {
-      const imported = await profileFileTools.pickFile();
-      if (!imported) return;
-
-      const merged = profileFileTools.merge(
-        {
-          profiles: profiles as unknown as Record<string, unknown>[],
-          activeProfileIndex,
-          customItems: customItemsByTab as unknown as Record<
-            'Action' | 'Multi-A' | 'Smart-A',
-            Record<string, unknown>[]
-          >,
-        },
-        imported
-      );
-      pushState(
-        (merged.profiles as unknown as ProfileData[]).map(normalizeProfileForEditor)
-      );
-      setCustomItemsByTab(
-        normalizeCustomItemsForEditor(
-          merged.customItems as unknown as CustomItemsByTab
-        )
-      );
-      selectProfileInApp(
-        merged.activeProfileIndex,
-        ((merged.profiles as unknown as ProfileData[])[merged.activeProfileIndex]
-          ?? (merged.profiles as unknown as ProfileData[])[0])?.layers.length ?? 1
-      );
-      setProfileMenuOpen(false);
-      setDeletingProfileId(null);
-      showToast(
-        `Imported ${imported.profiles.length} profile${
-          imported.profiles.length === 1 ? '' : 's'
-        } into this browser`
-      );
-    } catch (error) {
-      showToast(
-        `Profile import failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`
-      );
-    }
-  };
-
   const filteredPresets = useMemo(
     () => buildPresetLibrary(presetOs).filter(
       (preset) =>
@@ -4828,15 +4124,7 @@ export default function App() {
             void handleOpenSupportLink('releaseNotes', 'Release notes');
           }
         }}
-        onDismiss={() => {
-          if (availableUpdate?.latestVersion) {
-            dismissedUpdateVersionRef.current = availableUpdate.latestVersion;
-          }
-          setAvailableUpdate(null);
-          setUpdateDownloadStatus('idle');
-          setUpdateDownloadProgress(null);
-          setUpdateDownloadError(null);
-        }}
+        onDismiss={dismissUpdate}
       />
     </div>
   );
@@ -4858,33 +4146,33 @@ type PresetAppIconConfig = {
 };
 
 const PRESET_APP_ICON_CONFIGS: Record<string, PresetAppIconConfig> = {
-  codex: { asset: codexPresetIcon, iconId: 'brand-openai', label: 'CX', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
-  chatgpt: { asset: chatgptPresetIcon, iconId: 'brand-openai', label: 'AI', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
-  vscode: { asset: vscodePresetIcon, iconId: 'brand-vscode', label: 'VS', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
-  github: { asset: githubPresetIcon, iconId: 'brand-github', label: 'GH', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
-  terminal: { asset: terminalPresetIcon, iconId: 'terminal', label: '>_', background: 'transparent', foreground: '#a5f3c3', iconMode: 'stroke' },
+  codex: { asset: 'codex', iconId: 'brand-openai', label: 'CX', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
+  chatgpt: { asset: 'chatgpt', iconId: 'brand-openai', label: 'AI', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
+  vscode: { asset: 'vscode', iconId: 'brand-vscode', label: 'VS', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
+  github: { asset: 'github', iconId: 'brand-github', label: 'GH', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
+  terminal: { asset: 'terminal', iconId: 'terminal', label: '>_', background: 'transparent', foreground: '#a5f3c3', iconMode: 'stroke' },
   docker: { asset: 'docker', iconId: 'brand-docker', label: 'D', background: 'linear-gradient(145deg, #43bdf0, #0878c9)', foreground: '#ffffff', iconMode: 'fill' },
-  chrome_devtools: { asset: chromeDevtoolsPresetIcon, iconId: 'brand-chrome', label: 'C', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
+  chrome_devtools: { asset: 'chrome_devtools', iconId: 'brand-chrome', label: 'C', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
   photoshop: { iconId: 'brand-adobe-photoshop', label: 'Ps', background: 'linear-gradient(145deg, #06395a, #001e36)', foreground: '#45b8ff', iconMode: 'stroke' },
   illustrator: { iconId: 'brand-adobe-illustrator', label: 'Ai', background: 'linear-gradient(145deg, #542100, #2b0800)', foreground: '#ffad35', iconMode: 'stroke' },
   premiere: { iconId: 'brand-adobe-premiere', label: 'Pr', background: 'linear-gradient(145deg, #392d72, #18113e)', foreground: '#b9a8ff', iconMode: 'stroke' },
   aftereffects: { iconId: 'brand-adobe-after-effects', label: 'Ae', background: 'linear-gradient(145deg, #342361, #171333)', foreground: '#d9a9ff', iconMode: 'stroke' },
   davinci: { asset: 'davinci', iconId: 'brand-davinciresolve', label: 'DR', background: 'linear-gradient(145deg, #343a46, #171b22)', foreground: '#ffffff', iconMode: 'fill' },
-  blender: { asset: blenderPresetIcon, iconId: 'brand-blender', label: 'Bl', background: 'transparent', foreground: '#ff9a44', iconMode: 'fill' },
+  blender: { asset: 'blender', iconId: 'brand-blender', label: 'Bl', background: 'transparent', foreground: '#ff9a44', iconMode: 'fill' },
   figma: { asset: 'figma', iconId: 'brand-figma', label: 'F', background: 'linear-gradient(145deg, #353535, #171717)', foreground: '#ffffff', iconMode: 'fill' },
-  framer: { asset: framerPresetIcon, iconId: 'brand-framer', label: 'F', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
-  canva: { asset: canvaPresetIcon, label: 'C', background: 'transparent', foreground: '#ffffff' },
+  framer: { asset: 'framer', iconId: 'brand-framer', label: 'F', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
+  canva: { asset: 'canva', label: 'C', background: 'transparent', foreground: '#ffffff' },
   audacity: { asset: 'audacity', iconId: 'brand-audacity', label: 'Au', background: 'linear-gradient(145deg, #343b70, #171b37)', foreground: '#ffe36b', iconMode: 'fill' },
   affinity: { asset: 'affinity', label: 'A', background: 'linear-gradient(145deg, #6053b7, #14677a)', foreground: '#ffffff' },
-  excel: { asset: excelPresetIcon, label: 'X', background: 'transparent', foreground: '#ffffff' },
-  word: { asset: wordPresetIcon, label: 'W', background: 'transparent', foreground: '#ffffff' },
-  powerpoint: { asset: powerpointPresetIcon, label: 'P', background: 'transparent', foreground: '#ffffff' },
-  notion: { asset: notionPresetIcon, iconId: 'brand-notion', label: 'N', background: 'transparent', foreground: '#171717', iconMode: 'fill' },
+  excel: { asset: 'excel', label: 'X', background: 'transparent', foreground: '#ffffff' },
+  word: { asset: 'word', label: 'W', background: 'transparent', foreground: '#ffffff' },
+  powerpoint: { asset: 'powerpoint', label: 'P', background: 'transparent', foreground: '#ffffff' },
+  notion: { asset: 'notion', iconId: 'brand-notion', label: 'N', background: 'transparent', foreground: '#171717', iconMode: 'fill' },
   slack: { iconId: 'brand-slack', label: 'S', background: 'linear-gradient(145deg, #ffffff, #f0eaf2)', foreground: '#611f69', iconMode: 'fill' },
-  zoom: { asset: zoomPresetIcon, iconId: 'brand-zoom', label: 'Z', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
-  obs: { asset: obsPresetIcon, iconId: 'brand-obsstudio', label: 'OBS', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
-  discord: { asset: discordPresetIcon, iconId: 'brand-discord', label: 'D', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
-  spotify: { asset: spotifyPresetIcon, iconId: 'brand-spotify', label: 'S', background: 'transparent', foreground: '#102117', iconMode: 'fill' },
+  zoom: { asset: 'zoom', iconId: 'brand-zoom', label: 'Z', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
+  obs: { asset: 'obs', iconId: 'brand-obsstudio', label: 'OBS', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
+  discord: { asset: 'discord', iconId: 'brand-discord', label: 'D', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
+  spotify: { asset: 'spotify', iconId: 'brand-spotify', label: 'S', background: 'transparent', foreground: '#102117', iconMode: 'fill' },
   windows: { iconId: 'brand-windows', label: '⊞', background: 'linear-gradient(145deg, #35a6ed, #0068bc)', foreground: '#ffffff', iconMode: 'fill' },
 };
 
