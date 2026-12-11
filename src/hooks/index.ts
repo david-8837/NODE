@@ -6,3 +6,4 @@ export * from './useAppSettings';
 export * from './useAppUpdater';
 export * from './useIconPicker';
 export * from './useProfileManager';
+export * from './useActionCreator';
