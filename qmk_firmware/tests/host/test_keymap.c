@@ -246,7 +246,7 @@ int main(void) {
 
     /* Out-of-range targets are rejected, and the reply reports the real layer so
      * the app can show the truth instead of the requested layer. */
-    for (uint8_t bad = 4; bad < 8; bad++) {
+    for (uint8_t bad = 6; bad < 8; bad++) {
         uint8_t rej[32] = {0};
         rej[0]=0xFD; rej[1]=0x05; rej[2]=bad;
         moves_before = layer_move_calls;
@@ -259,15 +259,15 @@ int main(void) {
 
     /* Rapid app-side switching must settle on the last requested layer, and the
      * LED must follow each change (same path as a physical layer key). */
-    for (uint8_t target = 0; target < 4; target++) {
+    for (uint8_t target = 0; target < 6; target++) {
         uint8_t rapid[32] = {0};
         rapid[0]=0xFD; rapid[1]=0x05; rapid[2]=target;
         assert(via_command_kb(rapid, 32));
         assert(get_highest_layer(layer_state) == target);
         assert(rapid[2] == target);
     }
-    assert(get_highest_layer(layer_state) == 3);
-    printf("  rapid L1->L4 selection settles on the last requested layer  OK\n");
+    assert(get_highest_layer(layer_state) == 5);
+    printf("  rapid layer selection reaches L6 without escaping MP_MAX_LAYERS  OK\n");
 
     /* A physical layer key after an app selection keeps working: the command
      * must not latch or block the hardware path. */
