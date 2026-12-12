@@ -1987,7 +1987,7 @@ export default function App() {
 
               <p className="mt-3 min-h-[18px] text-center text-[12px] leading-[1.4] text-[#666666] dark:text-[#a1a1aa]" aria-live="polite">
                 {selectedKey
-                  ? `Editing ${selectedKey === GRID_MACRO_ENCODER_SLOT ? 'encoder' : `key ${selectedKey.slice(-1)}`} · ${currentLayer[selectedKey].label || currentLayer[selectedKey].binding || 'unassigned'}${selectedKey === GRID_MACRO_ENCODER_SLOT && selectedEncoderSub ? ` · ${selectedEncoderSub}` : ''}`
+                  ? `Editing ${selectedKey === GRID_MACRO_ENCODER_SLOT ? 'encoder' : `key ${GRID_MACRO_KEY_SLOTS.indexOf(selectedKey as (typeof GRID_MACRO_KEY_SLOTS)[number]) + 1}`} · ${currentLayer[selectedKey].label || currentLayer[selectedKey].binding || 'unassigned'}${selectedKey === GRID_MACRO_ENCODER_SLOT && selectedEncoderSub ? ` · ${selectedEncoderSub}` : ''}`
                   : 'Select a key to choose its action'}
               </p>
 
