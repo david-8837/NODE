@@ -434,6 +434,60 @@ button:disabled:focus-visible {
 .dark .action-creator-drawer [class*="bg-[#dcdcdc]"] {
   background-color: #52525b !important;
 }
+.dark .action-creator-drawer .multi-action-calibration {
+  background-color: #242428 !important;
+  border-color: #3f3f46 !important;
+  color: #e4e4e7;
+}
+.dark .action-creator-drawer .multi-action-assign,
+.dark .action-creator-drawer .multi-action-calibrate:not(.multi-action-calibrate-active) {
+  background-color: #27272a !important;
+  border-color: #3f3f46 !important;
+  color: #e4e4e7 !important;
+}
+.dark .action-creator-drawer .multi-action-assign svg {
+  color: #d4d4d8 !important;
+}
+.dark .action-creator-drawer .multi-action-assign-active,
+.dark .action-creator-drawer .multi-action-assign:hover,
+.dark .action-creator-drawer .multi-action-assign:focus-visible {
+  border-color: #0051ff !important;
+}
+.dark .action-creator-drawer .multi-action-term {
+  border: 1px solid #3f3f46;
+}
+.dark .action-creator-drawer .multi-action-term:hover,
+.dark .action-creator-drawer .multi-action-term:focus-within {
+  border-color: #0051ff !important;
+}
+.multi-action-term input:focus-visible {
+  outline: none !important;
+  outline-offset: 0;
+}
+.dark .action-creator-drawer .multi-action-assign:hover,
+.dark .action-creator-drawer .multi-action-calibrate:not(.multi-action-calibrate-active):hover {
+  background-color: #252525 !important;
+}
+.dark .action-creator-drawer .multi-action-calibrate:not(.multi-action-calibrate-active):hover,
+.dark .action-creator-drawer .multi-action-calibrate:not(.multi-action-calibrate-active):focus-visible {
+  border: 1px solid #0051ff !important;
+}
+.dark .action-creator-drawer .multi-action-calibration .calibration-preset:not(.calibration-preset-active) {
+  background-color: #3f3f46 !important;
+  color: #e4e4e7 !important;
+}
+.dark .action-creator-drawer .multi-action-calibration .calibration-preset:not(.calibration-preset-active):hover {
+  background-color: #252525 !important;
+}
+.dark .action-creator-drawer .multi-action-calibration .calibration-pad:not(.calibration-pad-active) {
+  background-color: #303036 !important;
+  border-color: #52525b !important;
+  color: #e4e4e7 !important;
+}
+.dark .action-creator-drawer .multi-action-calibration .calibration-pad:not(.calibration-pad-active):hover {
+  background-color: #252525 !important;
+}
+
 .dark .action-creator-drawer [class*="text-[#333333]"],
 .dark .action-creator-drawer [class*="text-[#444444]"],
 .dark .action-creator-drawer [class*="text-[#444]"],
