@@ -91,4 +91,9 @@ Before flashing a physical board, read the [hardware preparation checklist](HARD
 
 ## License
 
-This project is released under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE). Anyone is free to use, study, modify, and redistribute it under the terms of the GPL-3.0, and derivative works distributed to others must also be licensed under GPL-3.0 with source code available.
+This project is released under the [NODE Studio Source Available License](LICENSE). In short:
+
+- ✅ **Free** to use, modify, and share for personal and non-commercial purposes.
+- 📝 **Credit required** — you must attribute "NODE studio by david-8837" in any derivative work or product.
+- 🚫 **No selling** without permission — commercial use, resale, or distribution for profit requires prior written approval from the author.
+- 📬 **Commercial inquiries** — open an issue or reach out via the [GitHub repository](https://github.com/david-8837/NODE).

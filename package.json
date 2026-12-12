@@ -2,7 +2,6 @@
   "name": "grid-macro-1-configurator",
   "description": "Hardware keymap, layer, profile, and macro configuration studio for the Grid Macro 1 macropad (3x3 key matrix + 1 rotary encoder).",
   "author": "NODE studio",
-  "license": "GPL-3.0",
   "private": true,
   "version": "1.1.31",
   "type": "module",
