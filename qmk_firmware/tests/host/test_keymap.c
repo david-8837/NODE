@@ -226,7 +226,7 @@ int main(void) {
     assert(layer_move_calls == moves_before + 1 && "SELECT_LAYER must use layer_move");
     assert(get_highest_layer(layer_state) == 1);
     assert(sel[0] == 0xFD && sel[2] == 1 && "reply must carry the confirmed layer");
-    assert(sel[4] == 4 && sel[5] == 4 && "reply must be a full state report");
+    assert(sel[4] == 6 && sel[5] == 4 && "reply must include the firmware layer and profile counts");
     assert(last_hid[2] == 1);
     /* One unsolicited layer event plus one command reply. */
     assert(hid_sends == hid_before + 2);
@@ -309,3 +309,4 @@ int main(void) {
     printf("\nALL FIRMWARE BEHAVIOUR TESTS PASSED\n");
     return 0;
 }
+
