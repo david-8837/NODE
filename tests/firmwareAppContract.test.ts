@@ -148,7 +148,7 @@ describe('RGB configuration payload', () => {
     expect(defineValue('MP_LED_MODE_RAINBOW')).toBe(2);
     expect(defineValue('MP_LED_MODE_BREATH')).toBe(3);
     // The app maps presets by position: ['Off','Solid','Rainbow','Breath'].
-    const appModeMap = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8')
+    const appModeMap = readFileSync(join(process.cwd(), 'src/hooks/useDeviceSync.ts'), 'utf8')
       .match(/const modeMap = \[([^\]]+)\]/);
     expect(appModeMap).not.toBeNull();
     expect(appModeMap![1].replace(/['\s]/g, '')).toBe('Off,Solid,Rainbow,Breath');

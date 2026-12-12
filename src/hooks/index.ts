@@ -7,3 +7,7 @@ export * from './useAppUpdater';
 export * from './useIconPicker';
 export * from './useProfileManager';
 export * from './useActionCreator';
+export * from './useDeviceSync';
+export * from './useSettingsAndFirmware';
+export * from './useKeyRecorder';
+export * from './useDragAndDrop';

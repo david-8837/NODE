@@ -5,7 +5,8 @@ import {
   type ReferenceConflict,
 } from './referenceSafety';
 import { ReferenceConflictModal } from './components/ReferenceConflictModal';
-import { cheatSheetCommand, cheatSheetSnapshot, createCheatSheetTriggerHandler } from './cheatSheet';
+import { RotaryLimitationModal } from './components/RotaryLimitationModal';
+import { cheatSheetCommand, cheatSheetSnapshot } from './cheatSheet';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import DeviceConnectionGate from './DeviceConnectionGate';
@@ -63,6 +64,10 @@ import {
   useIconPicker,
   useProfileManager,
   useActionCreator,
+  useDeviceSync,
+  useSettingsAndFirmware,
+  useKeyRecorder,
+  useDragAndDrop,
 } from './hooks';
 import type {
   DeviceLayerStateEvent,
@@ -436,7 +441,6 @@ export default function App() {
     id: string;
     startY: number;
   } | null>(null);
-  const lastBackspaceTimeRef = useRef<number>(0);
 
   const [editLayoutModalOpen, setEditLayoutModalOpen] = useState(false);
   const [activeTooltip, setActiveTooltip] = useState<
@@ -451,55 +455,7 @@ export default function App() {
   } | null>(null);
   const [flashedTileId, setFlashedTileId] = useState<string | null>(null);
   const flashTimeoutRef = useRef<number | null>(null);
-  const [draggedTile, setDraggedTile] = useState<{
-    item: BasicTileItem;
-    sourceTab: MappingTabId;
-    fromSlotId?: KeySlotId;
-    fromSubAction?: EncoderSubActionId;
-    x: number;
-    y: number;
-  } | null>(null);
-  const [dragOverTarget, setDragOverTarget] = useState<{
-    slotId: KeySlotId;
-    subAction?: EncoderSubActionId;
-    isDisallowed?: boolean;
-  } | null>(null);
-  const dragOverTargetRef = useRef<{
-    slotId: KeySlotId;
-    subAction?: EncoderSubActionId;
-    isDisallowed?: boolean;
-  } | null>(null);
-  const dropCheckRafRef = useRef<number | null>(null);
-  const lastPointerPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const dragTileX = useMotionValue(0);
-  const dragTileY = useMotionValue(0);
-  const dragSessionRef = useRef<{
-    item: BasicTileItem;
-    sourceTab: MappingTabId;
-    fromSlotId?: KeySlotId;
-    fromSubAction?: EncoderSubActionId;
-    startX: number;
-    startY: number;
-    lastX: number;
-    lastY: number;
-    isDragging: boolean;
-  } | null>(null);
   const suppressNextClickRef = useRef(false);
-
-  // Subtle corner-held circular swing for floating dragged keycap
-  const dragRawBobY = useMotionValue(0);
-  const dragRawRotate = useMotionValue(0);
-  const dragSpringBobY = useSpring(dragRawBobY, {
-    stiffness: 300,
-    damping: 20,
-    mass: 0.6,
-  });
-  const dragSpringRotate = useSpring(dragRawRotate, {
-    stiffness: 260,
-    damping: 18,
-    mass: 0.65,
-  });
-  const dragTiltDecayTimeoutRef = useRef<number | null>(null);
 
   // Refs for outside-click closing of Profiles & Layers popovers and main canvas bounds
   const keymapMainRef = useRef<HTMLElement | null>(null);
@@ -522,13 +478,6 @@ export default function App() {
     }
   }, [macropadOffset.x, macropadOffset.y, isDraggingMacropad, macropadMotionX, macropadMotionY]);
   const macropadMoveUnitRef = useRef<HTMLDivElement | null>(null);
-  const macropadDragRef = useRef<{
-    startX: number;
-    startY: number;
-    initialOffsetX: number;
-    initialOffsetY: number;
-    isMoving: boolean;
-  } | null>(null);
 
   // Preset view state
   const [presetSearch, setPresetSearch] = useState('');
@@ -554,340 +503,66 @@ export default function App() {
   const [appVersion, setAppVersion] = useState(
     typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : APP_VERSION_FALLBACK
   );
-  const [firmwareCheckPending, setFirmwareCheckPending] = useState(false);
-  const [firmwareAutoFlashPending, setFirmwareAutoFlashPending] = useState(false);
   const [activePressedSlot, setActivePressedSlot] = useState<string | null>(null);
   const rotaryVisualTimerRef = useRef<number | null>(null);
   const keyPressTimersRef = useRef<Record<string, number>>({});
   const keyReleaseTimersRef = useRef<Record<string, number>>({});
-  const [deviceStatus, setDeviceStatus] = useState<QmkViaStatus>({ state: 'disconnected' });
-  const [deviceActiveLayer, setDeviceActiveLayer] = useState<number>(0);
-  const [deviceActiveProfileSlot, setDeviceActiveProfileSlot] = useState<number>(0);
-  const [deviceSyncReady, setDeviceSyncReady] = useState(false);
-  const [deviceSyncStatus, setDeviceSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
-  const syncStatusTimerRef = useRef<number | null>(null);
-
-  const triggerSyncFeedback = useCallback((status: 'syncing' | 'synced' | 'error') => {
-    if (syncStatusTimerRef.current) window.clearTimeout(syncStatusTimerRef.current);
-    setDeviceSyncStatus(status);
-    if (status === 'synced') {
-      syncStatusTimerRef.current = window.setTimeout(() => {
-        setDeviceSyncStatus('idle');
-      }, 1800);
-    } else if (status === 'error') {
-      syncStatusTimerRef.current = window.setTimeout(() => {
-        setDeviceSyncStatus('idle');
-      }, 3000);
-    }
-  }, []);
-
-  const lastSyncedConfigKeyRef = useRef('');
-  // Physical HUD labels and trigger lookup must describe the last successfully
-  // synced keymap, not unsaved edits currently in the editor.
-  const syncedCheatProfilesRef = useRef<Record<number, ProfileData>>({});
-  const [cheatSyncRevision, setCheatSyncRevision] = useState(0);
-  // Kept outside the event subscription so profile/layer changes do not lose
-  // the release corresponding to a held physical key.
-  const cheatSheetTriggersRef = useRef<ReturnType<typeof createCheatSheetTriggerHandler> | null>(null);
-  if (!cheatSheetTriggersRef.current) {
-    cheatSheetTriggersRef.current = createCheatSheetTriggerHandler((command, token) => {
-      void window.electronAPI?.commandCheatSheet?.(command, token);
-    });
-  }
-
-  const hydratedRgbConnectionRef = useRef<boolean>(false);
-
-  /**
-   * The firmware is the source of truth for the active layer. This is the only
-   * place that adopts a hardware layer into the editor, and it never sends a
-   * command back, which is what keeps the two directions from looping.
-   */
-  // Latest layer the user asked for. Only the newest intent is ever sent, so
-  // rapid clicking coalesces instead of queueing a burst of stale commands.
-  const layerIntentRef = useRef<number | null>(null);
-  const layerIntentSeqRef = useRef(0);
-  const layerDrainRef = useRef<Promise<void> | null>(null);
-  const deviceActiveLayerRef = useRef(0);
-  // Layers in the profile being edited. Firmware can report a layer this profile
-  // does not have; the editor clamps to a real layer so an assignment can never
-  // target a nonexistent index while the preview silently falls back to layer 1.
-  const profileLayerCountRef = useRef(1);
-  // Profile-slot mirror of the layer intent queue. While a user-selected profile
-  // switch is in flight, stale firmware reports must not bounce the UI back.
-  const profileIntentRef = useRef<number | null>(null);
-  const profileIntentSeqRef = useRef(0);
-  const profileDrainRef = useRef<Promise<void> | null>(null);
-  const deviceActiveProfileSlotRef = useRef(0);
-  // Lets the rescan interval read the latest state without re-subscribing.
-  const deviceStatusRef = useRef<QmkViaStatus>(deviceStatus);
-  deviceStatusRef.current = deviceStatus;
-  const applyHardwareLayer = useCallback((layer: number) => {
-    const available = Math.max(1, Math.min(MAX_LAYER_COUNT, profileLayerCountRef.current));
-    const reported = Math.min(MAX_LAYER_COUNT - 1, Math.max(0, Math.round(layer)));
-    deviceActiveLayerRef.current = reported;
-    setDeviceActiveLayer(reported);
-    // Retain the real firmware state for the HUD, but never edit a missing layer.
-    setActiveLayerIndex(Math.min(available - 1, reported));
-  }, []);
-
-  /**
-   * Profile-level operations realign the editor to the confirmed hardware layer,
-   * clamped to the layers this profile actually has, instead of forcing layer 1.
-   * Activating the profile on the firmware is handled by requestHardwareProfile;
-   * changing profile is not itself a request to change layer.
-   */
-  const alignEditorToHardwareLayer = useCallback((layerCount: number) => {
-    const available = Math.max(1, Math.min(MAX_LAYER_COUNT, layerCount));
-    setActiveLayerIndex(Math.min(deviceActiveLayerRef.current, available - 1));
-  }, []);
-
-  /**
-   * User picked a layer in the app. Ask the firmware to switch and wait for its
-   * confirmation instead of changing the UI optimistically, so the highlighted
-   * layer can never claim a state the hardware did not reach.
-   *
-   * Raw HID allows one report in flight, so requests are drained serially and
-   * coalesced to the newest intent. A reply is always adopted (it is the newest
-   * authoritative state), and if it disagrees with the outstanding intent the
-   * loop sends one more command rather than leaving UI and hardware split.
-   */
-  const requestHardwareLayer = useCallback(async (layer: number): Promise<boolean> => {
-    const bridge = window.macropad;
-    if (!bridge || deviceStatusRef.current.state !== 'connected') return false;
-    const target = Math.min(MAX_LAYER_COUNT - 1, Math.max(0, Math.round(layer)));
-    const seq = ++layerIntentSeqRef.current;
-    layerIntentRef.current = target;
-
-    let drain = layerDrainRef.current;
-    if (!drain) {
-      let finish!: () => void;
-      drain = new Promise<void>((resolve) => { finish = resolve; });
-      layerDrainRef.current = drain;
-      const activeDrain = drain;
-      void (async () => {
-        try {
-          while (layerIntentRef.current !== null) {
-            const next = layerIntentRef.current;
-            layerIntentRef.current = null;
-            // Never talk to a device that went away mid-request.
-            if (deviceStatusRef.current.state !== 'connected') return;
-            // Already there (e.g. a physical key just selected it): no command.
-            if (deviceActiveLayerRef.current === next) continue;
-            const result = await bridge.request({ cmd: 'select_layer', layer: next });
-            if (deviceStatusRef.current.state !== 'connected') return;
-            if (!result?.ok) return;
-            if (typeof result.deviceActiveLayer === 'number') {
-              applyHardwareLayer(result.deviceActiveLayer);
-            }
-          }
-        } catch {
-          // Transport failure: the status listener drives the gate, and the UI
-          // keeps the last confirmed layer rather than guessing.
-        } finally {
-          layerIntentRef.current = null;
-          if (layerDrainRef.current === activeDrain) layerDrainRef.current = null;
-          finish();
+  const [layerLedConfigs, setLayerLedConfigs] = useState<
+    [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig]
+  >(() => {
+    try {
+      const raw = window.localStorage.getItem('node-studio.layer-led.v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === 4) {
+          return parsed.map((item, idx) => ({
+            ...DEFAULT_LAYER_LED_CONFIGS[idx],
+            ...(item && typeof item === 'object' ? item : {}),
+          })) as [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig];
         }
-      })();
+      }
+    } catch {
+      // Fall back to default per-layer colours
     }
+    return DEFAULT_LAYER_LED_CONFIGS;
+  });
 
-    await drain;
-    // A newer click superseded this one; its own caller reports the outcome.
-    if (layerIntentSeqRef.current !== seq) return true;
-    return deviceActiveLayerRef.current === target;
-  }, [applyHardwareLayer]);
-
-  /**
-   * User picked a profile in the app. Tell the firmware to activate that EEPROM
-   * slot so physical keys, layer reports and the editor agree. Without this the
-   * device stayed on the old slot: the next layer report bounced the editor back
-   * and other profiles could not be edited reliably. Requests drain serially and
-   * coalesce to the newest intent, exactly like the layer queue.
-   */
-  const requestHardwareProfile = useCallback(async (slot: number): Promise<boolean> => {
-    const bridge = window.macropad;
-    if (!bridge || deviceStatusRef.current.state !== 'connected') return false;
-    const target = Math.min(MAX_PROFILE_COUNT - 1, Math.max(0, Math.round(slot)));
-    const seq = ++profileIntentSeqRef.current;
-    profileIntentRef.current = target;
-
-    let drain = profileDrainRef.current;
-    if (!drain) {
-      let finish!: () => void;
-      drain = new Promise<void>((resolve) => { finish = resolve; });
-      profileDrainRef.current = drain;
-      const activeDrain = drain;
-      void (async () => {
-        try {
-          while (profileIntentRef.current !== null) {
-            const next = profileIntentRef.current;
-            if (deviceStatusRef.current.state !== 'connected') return;
-            if (deviceActiveProfileSlotRef.current === next) {
-              profileIntentRef.current = null;
-              continue;
-            }
-            const result = await bridge.request({
-              cmd: 'select_profile',
-              profileSlot: next,
-              saveCurrentProfile: true,
-            });
-            if (deviceStatusRef.current.state !== 'connected') return;
-            if (!result?.ok) return;
-            if (typeof result.activeProfileSlot === 'number') {
-              const confirmedSlot = Math.min(MAX_PROFILE_COUNT - 1, Math.max(0, result.activeProfileSlot));
-              deviceActiveProfileSlotRef.current = confirmedSlot;
-              setDeviceActiveProfileSlot(confirmedSlot);
-            }
-            if (typeof result.deviceActiveLayer === 'number') {
-              applyHardwareLayer(result.deviceActiveLayer);
-            }
-            if (profileIntentRef.current === next) profileIntentRef.current = null;
-          }
-        } catch {
-          // Transport failure: the status listener drives the gate.
-        } finally {
-          profileIntentRef.current = null;
-          if (profileDrainRef.current === activeDrain) profileDrainRef.current = null;
-          finish();
-        }
-      })();
-    }
-
-    await drain;
-    if (profileIntentSeqRef.current !== seq) return true;
-    return deviceActiveProfileSlotRef.current === target;
-  }, [applyHardwareLayer]);
-
-  /** Switch the editor to a profile and ask the firmware to activate that slot. */
-  const selectProfileInApp = useCallback((idx: number, layerCount: number) => {
-    setActiveProfileIndex(idx);
-    alignEditorToHardwareLayer(layerCount);
-    void requestHardwareProfile(idx);
-  }, [alignEditorToHardwareLayer, requestHardwareProfile]);
-
-  /** Adopt RGB values reported by the firmware into the editor. */
-  const hydrateRgbFromDevice = useCallback((remoteRgb: DeviceRgbConfig) => {
-    const modeMap = ['Off', 'Solid', 'Rainbow', 'Breath'] as const;
-    setLayerLedConfigs((prev) =>
-      prev.map((currentCfg, idx) => {
-        const c = remoteRgb.layerColors[idx];
-        const rawMode = remoteRgb.layerModes?.[idx];
-        const preset =
-          rawMode !== undefined && rawMode >= 0 && rawMode <= 3
-            ? modeMap[rawMode]
-            : remoteRgb.enabled
-              ? 'Solid'
-              : 'Off';
-        const rawSpeed = remoteRgb.layerSpeeds?.[idx];
-        const speed =
-          typeof rawSpeed === 'number' && rawSpeed >= 0 && rawSpeed <= 100
-            ? rawSpeed
-            : currentCfg.speed;
-        if (!c) {
-          return { ...currentCfg, preset, speed };
-        }
-        const maxChannel = Math.max(c.r, c.g, c.b);
-        if (maxChannel === 0) {
-          return {
-            ...currentCfg,
-            preset,
-            speed,
-            light: preset === 'Off' ? currentCfg.light : 0,
-          };
-        }
-        const scale = 255 / maxChannel;
-        const nr = Math.min(255, Math.round(c.r * scale));
-        const ng = Math.min(255, Math.round(c.g * scale));
-        const nb = Math.min(255, Math.round(c.b * scale));
-        const colorHex = `#${nr.toString(16).padStart(2, '0')}${ng.toString(16).padStart(2, '0')}${nb.toString(16).padStart(2, '0')}`.toUpperCase();
-        const rNorm = nr / 255;
-        const gNorm = ng / 255;
-        const bNorm = nb / 255;
-        const cMin = Math.min(rNorm, gNorm, bNorm);
-        const delta = 1 - cMin;
-        let hue = currentCfg.hue;
-        if (delta > 0.0001) {
-          if (rNorm === 1) hue = Math.round(((gNorm - bNorm) / delta) * 60);
-          else if (gNorm === 1) hue = Math.round((((bNorm - rNorm) / delta) + 2) * 60);
-          else hue = Math.round((((rNorm - gNorm) / delta) + 4) * 60);
-          if (hue < 0) hue += 360;
-        }
-        return {
-          ...currentCfg,
-          preset,
-          speed,
-          light: Math.round((maxChannel / 255) * 100),
-          hue,
-          colorHex,
-        };
-      }) as [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig]
-    );
-  }, []);
-
-  const applyConnectedStatus = useCallback((status: QmkViaStatus) => {
-    // Update the ref synchronously: a disconnect must block in-flight layer
-    // requests immediately, not only after React re-renders.
-    deviceStatusRef.current = status;
-    setDeviceStatus(status);
-    if (status.state !== 'connected') {
-      // Drop any queued intent so reconnecting cannot replay a stale switch.
-      layerIntentRef.current = null;
-    }
-    if (typeof status.deviceActiveLayer === 'number') {
-      applyHardwareLayer(status.deviceActiveLayer);
-    }
-    if (typeof status.activeProfileSlot === 'number') {
-      const slot = Math.min(MAX_PROFILE_COUNT - 1, Math.max(0, status.activeProfileSlot));
-      if (slot !== deviceActiveProfileSlotRef.current) cheatSheetTriggersRef.current?.cancel();
-      deviceActiveProfileSlotRef.current = slot;
-      setDeviceActiveProfileSlot(slot);
-    }
-    if (status.state !== 'connected') {
-      hydratedRgbConnectionRef.current = false;
-      return;
-    }
-    if (status.rgbConfig && !hydratedRgbConnectionRef.current) {
-      hydratedRgbConnectionRef.current = true;
-      hydrateRgbFromDevice(status.rgbConfig);
-    }
-  }, [hydrateRgbFromDevice, applyHardwareLayer]);
-
-  useEffect(() => {
-    const bridge = window.macropad;
-    if (!bridge) {
-      applyConnectedStatus({ state: 'unavailable', error: 'QMK/VIA device bridge is unavailable' });
-      return;
-    }
-
-    let active = true;
-    const unsubscribe = bridge.onStatus((status) => {
-      if (!active) return;
-      applyConnectedStatus(status);
-    });
-    void bridge.getStatus().then((status) => {
-      if (!active) return;
-      applyConnectedStatus(status);
-    });
-
-    // Fallback re-detection while the gate is showing. The HID 'connect' event
-    // covers most replugs, but not every platform emits it reliably. getStatus()
-    // only opens already-authorised devices, so this never raises a permission
-    // prompt and stops as soon as the device is connected.
-    const rescan = setInterval(() => {
-      if (!active) return;
-      const state = deviceStatusRef.current.state;
-      if (state === 'connected' || state === 'connecting' || state === 'unavailable') return;
-      void bridge.getStatus().then((status) => {
-        if (active) applyConnectedStatus(status);
-      });
-    }, 2000);
-
-    return () => {
-      active = false;
-      clearInterval(rescan);
-      unsubscribe();
-    };
-  }, [applyConnectedStatus]);
+  const showToastRef = useRef<(msg: string) => void>(() => {});
+  const {
+    deviceStatus,
+    deviceStatusRef,
+    deviceActiveLayer,
+    deviceActiveProfileSlot,
+    setDeviceActiveProfileSlot,
+    deviceSyncReady,
+    setDeviceSyncReady,
+    deviceSyncStatus,
+    triggerSyncFeedback,
+    lastSyncedConfigKeyRef,
+    syncedCheatProfilesRef,
+    cheatSyncRevision,
+    setCheatSyncRevision,
+    cheatSheetTriggersRef,
+    layerIntentRef,
+    profileIntentRef,
+    deviceActiveLayerRef,
+    deviceActiveProfileSlotRef,
+    profileLayerCountRef,
+    applyHardwareLayer,
+    alignEditorToHardwareLayer,
+    requestHardwareLayer,
+    requestHardwareProfile,
+    selectProfileInApp,
+    hydrateRgbFromDevice,
+    syncRgbConfigsToDevice,
+    applyConnectedStatus,
+    handleToggleDeviceConnection,
+  } = useDeviceSync({
+    setActiveLayerIndex,
+    setActiveProfileIndex,
+    setLayerLedConfigs,
+    showToastRef,
+  });
 
   useEffect(() => {
     let active = true;
@@ -953,26 +628,6 @@ export default function App() {
   const [customItemDeleteConfirm, setCustomItemDeleteConfirm] = useState(false);
   const [layerNames, setLayerNames] = useState<Record<string, string>>({});
 
-  const [layerLedConfigs, setLayerLedConfigs] = useState<
-    [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig]
-  >(() => {
-    try {
-      const raw = window.localStorage.getItem('node-studio.layer-led.v1');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length === 4) {
-          return parsed.map((item, idx) => ({
-            ...DEFAULT_LAYER_LED_CONFIGS[idx],
-            ...(item && typeof item === 'object' ? item : {}),
-          })) as [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig];
-        }
-      }
-    } catch {
-      // Fall back to default per-layer colours
-    }
-    return DEFAULT_LAYER_LED_CONFIGS;
-  });
-
   const [ledEditingLayerIdx, setLedEditingLayerIdx] = useState<number>(0);
 
   useEffect(() => {
@@ -986,59 +641,6 @@ export default function App() {
       // Ignore storage write errors
     }
   }, [layerLedConfigs]);
-
-  const hexToScaledRgb = (hex: string, brightnessPct: number): { r: number; g: number; b: number } => {
-    const clean = hex.replace(/^#/, '').trim();
-    const valid = /^[0-9a-fA-F]{6}$/.test(clean) ? clean : '0051FF';
-    const scale = Math.max(0, Math.min(100, brightnessPct)) / 100;
-    return {
-      r: Math.round(Number.parseInt(valid.slice(0, 2), 16) * scale),
-      g: Math.round(Number.parseInt(valid.slice(2, 4), 16) * scale),
-      b: Math.round(Number.parseInt(valid.slice(4, 6), 16) * scale),
-    };
-  };
-
-  const syncRgbConfigsToDevice = (
-    configs: [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig],
-    persist: boolean
-  ) => {
-    const bridge = window.macropad;
-    if (!bridge || deviceStatus.state !== 'connected') return;
-    const modeLookup: Record<LayerLedConfig['preset'], number> = {
-      Off: 0,
-      Solid: 1,
-      Rainbow: 2,
-      Breath: 3,
-    };
-    const anyEnabled = configs.some((c) => c.preset !== 'Off');
-    void bridge
-      .request({
-        cmd: 'set_rgb_config',
-        rgbConfig: {
-          enabled: anyEnabled,
-          persist,
-          layerColors: [
-            configs[0].preset === 'Off' ? { r: 0, g: 0, b: 0 } : hexToScaledRgb(configs[0].colorHex, configs[0].light),
-            configs[1].preset === 'Off' ? { r: 0, g: 0, b: 0 } : hexToScaledRgb(configs[1].colorHex, configs[1].light),
-            configs[2].preset === 'Off' ? { r: 0, g: 0, b: 0 } : hexToScaledRgb(configs[2].colorHex, configs[2].light),
-            configs[3].preset === 'Off' ? { r: 0, g: 0, b: 0 } : hexToScaledRgb(configs[3].colorHex, configs[3].light),
-          ],
-          layerModes: [
-            modeLookup[configs[0].preset],
-            modeLookup[configs[1].preset],
-            modeLookup[configs[2].preset],
-            modeLookup[configs[3].preset],
-          ],
-          layerSpeeds: [
-            configs[0].speed,
-            configs[1].speed,
-            configs[2].speed,
-            configs[3].speed,
-          ],
-        },
-      })
-      .catch(() => undefined);
-  };
 
   const currentProfile = profiles[activeProfileIndex] || profiles[0];
   profileLayerCountRef.current = currentProfile.layers.length;
@@ -1056,6 +658,7 @@ export default function App() {
       setToastMessage((current) => (current === msg ? null : current));
     }, 2200);
   };
+  showToastRef.current = showToast;
 
   const {
     appUpdateCheckPending,
@@ -1579,159 +1182,30 @@ export default function App() {
     presetOs,
   ]);
 
-  const handleAppSettingChange = async (key: AppSettingKey, value: boolean | string | number) => {
-    const tools = window.nodeStudioAppSettings ?? createAppSettingsTools(window);
-    const result = await tools.set(key, value);
-    if (!result.ok || !result.settings) {
-      showToast(result.error || 'Could not save this setting');
-      return;
-    }
-    setAppSettings(result.settings);
-    if (result.capabilities) setSettingsCapabilities(result.capabilities);
-    if (key === 'allowTerminalSmartActions') {
-      showToast(value
-        ? 'Terminal commands enabled. Only run commands you trust.'
-        : 'Terminal command execution disabled');
-    } else if (key === 'cheatSheetGlobalHotkeyEnabled') {
-      showToast(value
-        ? 'Cheat Sheet global hotkey enabled'
-        : 'Cheat Sheet global hotkey disabled');
-    } else if (key === 'cheatSheetGlobalHotkey') {
-      showToast(`Global hotkey set to ${value}`);
-    } else if (key === 'rotaryStepMultiplier') {
-      showToast(`Rotary multiplier set to ${value}×`);
-    }
-  };
-
-  const handleToggleCheatSheet = () => {
-    if (window.electronAPI?.commandCheatSheet) {
-      void window.electronAPI.commandCheatSheet('toggle');
-      showToast('Toggled Acrylic Cheat Sheet HUD');
-    } else {
-      showToast('Acrylic Cheat Sheet HUD is available in the desktop app');
-    }
-  };
-
-  const handleHideToTray = () => {
-    if (window.electronAPI?.hide) {
-      void window.electronAPI.hide();
-    } else {
-      showToast('Hide to tray is available in the desktop app');
-    }
-  };
-
-  const handleOpenSupportLink = async (key: SupportLinkKey, label: string) => {
-    const tools = window.nodeStudioAppSettings ?? createAppSettingsTools(window);
-    const result = await tools.openSupport(key);
-    showToast(result.ok ? `Opening ${label}` : result.error || `Could not open ${label}`);
-  };
-
-  const handleCheckFirmwareUpdate = async () => {
-    setFirmwareCheckPending(true);
-    try {
-      const tools = window.nodeStudioAppSettings ?? createAppSettingsTools(window);
-      const result = await tools.checkFirmware();
-      const installedVersion = deviceStatus.state === 'connected'
-        ? ` Connected device reports ${deviceStatus.fw || 'an unknown firmware version'}.`
-        : '';
-      showToast(`${result.message}${installedVersion}`);
-    } catch (error) {
-      showToast(`Firmware check failed: ${error instanceof Error ? error.message : String(error)}`);
-    } finally {
-      setFirmwareCheckPending(false);
-    }
-  };
-
-  const handleOneClickFirmwareUpdate = async () => {
-    if (firmwareAutoFlashPending) return;
-    setFirmwareAutoFlashPending(true);
-    try {
-      const tools = window.nodeStudioAppSettings ?? createAppSettingsTools(window);
-      if (!tools.autoFlashFirmware) {
-        showToast('One-click firmware update requires the desktop application.');
-        return;
-      }
-      showToast('Checking latest firmware release…');
-      const release = await tools.checkFirmware();
-      if (release.state !== 'available' || !release.firmwareUrl) {
-        showToast(release.message || 'No downloadable .uf2 firmware release found.');
-        return;
-      }
-      if (deviceStatus.state === 'connected' && window.macropad?.request) {
-        showToast('Rebooting Grid Macro 1 into BOOTSEL mode…');
-        await window.macropad.request({ cmd: 'enter_bootloader' });
-      } else {
-        showToast('Waiting for RPI-RP2 BOOTSEL drive…');
-      }
-      const flashResult = await tools.autoFlashFirmware({ firmwareUrl: release.firmwareUrl });
-      showToast(
-        flashResult.ok
-          ? flashResult.message || 'Firmware flashed successfully!'
-          : flashResult.error || 'One-click firmware update failed'
-      );
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : 'One-click firmware update failed');
-    } finally {
-      setFirmwareAutoFlashPending(false);
-    }
-  };
-
-  useEffect(() => {
-    const unsubscribe = window.electronAPI?.onSystemRgbIdle?.(({ dimmed }) => {
-      if (deviceStatus.state !== 'connected' || !window.macropad?.request) return;
-      if (dimmed) {
-        const offConfigs: [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig] = [
-          { ...layerLedConfigs[0], preset: 'Off' },
-          { ...layerLedConfigs[1], preset: 'Off' },
-          { ...layerLedConfigs[2], preset: 'Off' },
-          { ...layerLedConfigs[3], preset: 'Off' },
-        ];
-        syncRgbConfigsToDevice(offConfigs, false);
-      } else {
-        syncRgbConfigsToDevice(layerLedConfigs, false);
-      }
-    });
-    return () => {
-      if (typeof unsubscribe === 'function') unsubscribe();
-    };
-  }, [deviceStatus.state, layerLedConfigs]);
+  const {
+    firmwareCheckPending,
+    firmwareAutoFlashPending,
+    handleAppSettingChange,
+    handleToggleCheatSheet,
+    handleHideToTray,
+    handleOpenSupportLink,
+    handleCheckFirmwareUpdate,
+    handleOneClickFirmwareUpdate,
+    handleAdvanceFlash,
+  } = useSettingsAndFirmware({
+    setAppSettings,
+    setSettingsCapabilities,
+    deviceStatus,
+    layerLedConfigs,
+    syncRgbConfigsToDevice,
+    showToast: (msg) => showToastRef.current(msg),
+  });
 
   const flashSimulatedPress = (slotId: string) => {
     setActivePressedSlot(slotId);
     window.setTimeout(() => {
       setActivePressedSlot((current) => (current === slotId ? null : current));
     }, 220);
-  };
-
-  const handleAdvanceFlash = async () => {
-    const tools = window.nodeStudioAppSettings ?? createAppSettingsTools(window);
-    const result = await tools.flashFirmware();
-    if (result.cancelled) return;
-    showToast(result.ok ? result.message || 'Firmware operation completed' : result.error || 'Firmware flashing failed');
-  };
-
-  const handleToggleDeviceConnection = async () => {
-    const bridge = window.macropad;
-    if (!bridge) {
-      showToast('QMK/VIA device bridge is unavailable');
-      return;
-    }
-
-    if (deviceStatus.state === 'connected') {
-      await bridge.disconnect();
-      applyConnectedStatus({ state: 'disconnected' });
-      return;
-    }
-
-    try {
-      const nextStatus = await bridge.connect();
-      applyConnectedStatus(nextStatus);
-      if (nextStatus.state !== 'connected' && nextStatus.error) {
-        showToast(nextStatus.error);
-      }
-    } catch (error) {
-      showToast(error instanceof Error ? error.message : String(error));
-    }
   };
 
   const pushState = (nextProfiles: ProfileData[]) => {
@@ -2163,611 +1637,45 @@ export default function App() {
   }, [profileMenuOpen, layerToolbarOpen]);
 
   // Keyboard recording listener for Action editing when Advance mode is OFF
-  useEffect(() => {
-    if (
-      creatorModalTab !== 'Action' ||
-      actionAdvanceMode ||
-      actionRecordingStatus !== 'recording'
-    ) {
-      return;
-    }
-
-    const handleActionKeyDown = (e: KeyboardEvent) => {
-      const activeEl = document.activeElement as HTMLElement | null;
-      if (
-        activeEl &&
-        (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')
-      ) {
-        return;
-      }
-
-      e.preventDefault();
-      e.stopPropagation();
-
-      // Ignore key auto-repeat for modifier/lock keys
-      if (
-        e.repeat &&
-        (e.key === 'Control' ||
-          e.key === 'Shift' ||
-          e.key === 'Alt' ||
-          e.key === 'Meta' ||
-          e.key === 'CapsLock' ||
-          e.key === 'NumLock')
-      ) {
-        return;
-      }
-
-      // 1. Handle Backspace special rules:
-      // - Double-tap Backspace -> deletes the whole thing
-      // - Single letter + Backspace -> deletes everything
-      // - Two or more letters + Backspace -> deletes the 1 letter just written
-      // - Otherwise -> adds a "+" and "backspace" token
-      if (e.key === 'Backspace') {
-        const now = Date.now();
-        const isDoubleTap = now - lastBackspaceTimeRef.current < 420;
-        lastBackspaceTimeRef.current = now;
-
-        setActionTokens((prev) => {
-          const lastToken = prev[prev.length - 1];
-          if (
-            isDoubleTap ||
-            (lastToken &&
-              lastToken.kind === 'special' &&
-              lastToken.label === 'backspace')
-          ) {
-            return [];
-          }
-          if (lastToken && lastToken.kind === 'text') {
-            if (lastToken.label.length <= 1) {
-              // Single letter + backspace -> delete everything
-              return [];
-            }
-            // Two or more letters + backspace -> delete the one letter just written
-            return [
-              ...prev.slice(0, -1),
-              {
-                ...lastToken,
-                label: lastToken.label.slice(0, -1),
-              },
-            ];
-          }
-          return [
-            ...prev,
-            {
-              id: `tok-${now}-${Math.random()}`,
-              label: 'backspace',
-              kind: 'special',
-            },
-          ];
-        });
-        return;
-      }
-
-      lastBackspaceTimeRef.current = 0;
-
-      // 2. Handle Modifiers (Green pills: ctrl, win, shift, alt)
-      if (
-        e.key === 'Control' ||
-        e.key === 'Meta' ||
-        e.key === 'Shift' ||
-        e.key === 'Alt'
-      ) {
-        const modLabel =
-          e.key === 'Control'
-            ? 'ctrl'
-            : e.key === 'Meta'
-            ? 'win'
-            : e.key === 'Shift'
-            ? 'shift'
-            : 'alt';
-
-        setActionTokens((prev) => {
-          const last = prev[prev.length - 1];
-          if (last && last.kind === 'modifier' && last.label === modLabel) {
-            return prev;
-          }
-          return [
-            ...prev,
-            {
-              id: `tok-${Date.now()}-${Math.random()}`,
-              label: modLabel,
-              kind: 'modifier',
-            },
-          ];
-        });
-        return;
-      }
-
-      // 3. Handle CapsLock & NumLock
-      if (e.code === 'CapsLock' || e.key === 'CapsLock') {
-        setActionTokens((prev) => [
-          ...prev,
-          {
-            id: `tok-${Date.now()}-${Math.random()}`,
-            label: 'caps lock',
-            kind: 'special',
-          },
-        ]);
-        return;
-      }
-      if (e.code === 'NumLock' || e.key === 'NumLock') {
-        setActionTokens((prev) => [
-          ...prev,
-          {
-            id: `tok-${Date.now()}-${Math.random()}`,
-            label: 'num lock',
-            kind: 'special',
-          },
-        ]);
-        return;
-      }
-
-      // 4. Handle Numpad keys
-      if (e.code.startsWith('Numpad') || e.location === 3) {
-        const numpadMap: Record<string, string> = {
-          Numpad0: 'num 0',
-          Numpad1: 'num 1',
-          Numpad2: 'num 2',
-          Numpad3: 'num 3',
-          Numpad4: 'num 4',
-          Numpad5: 'num 5',
-          Numpad6: 'num 6',
-          Numpad7: 'num 7',
-          Numpad8: 'num 8',
-          Numpad9: 'num 9',
-          NumpadAdd: 'num +',
-          NumpadSubtract: 'num -',
-          NumpadMultiply: 'num *',
-          NumpadDivide: 'num /',
-          NumpadDecimal: 'num .',
-          NumpadEnter: 'num enter',
-        };
-        const npLabel =
-          numpadMap[e.code] || `num ${e.key.toLowerCase()}`;
-        setActionTokens((prev) => [
-          ...prev,
-          {
-            id: `tok-${Date.now()}-${Math.random()}`,
-            label: npLabel,
-            kind: 'special',
-          },
-        ]);
-        return;
-      }
-
-      // 5. Handle other non-character special keys
-      if (e.key.length > 1) {
-        const specialMap: Record<string, string> = {
-          Enter: 'enter',
-          Tab: 'tab',
-          Escape: 'esc',
-          Delete: 'delete',
-          Insert: 'insert',
-          Home: 'home',
-          End: 'end',
-          PageUp: 'page up',
-          PageDown: 'page down',
-          ArrowUp: 'up',
-          ArrowDown: 'down',
-          ArrowLeft: 'left',
-          ArrowRight: 'right',
-        };
-        const spLabel = specialMap[e.key] || e.key.toLowerCase();
-        setActionTokens((prev) => [
-          ...prev,
-          {
-            id: `tok-${Date.now()}-${Math.random()}`,
-            label: spLabel,
-            kind: 'special',
-          },
-        ]);
-        return;
-      }
-
-      // 6. Handle Space or printable characters (letters/words/digits/symbols)
-      if (e.key === ' ') {
-        setActionTokens((prev) => {
-          const last = prev[prev.length - 1];
-          // If typing words, combine into the current text token or add space
-          if (last && last.kind === 'text') {
-            return prev;
-          }
-          return [
-            ...prev,
-            {
-              id: `tok-${Date.now()}-${Math.random()}`,
-              label: 'space',
-              kind: 'special',
-            },
-          ];
-        });
-        return;
-      }
-
-      const char = e.key;
-      setActionTokens((prev) => {
-        const last = prev[prev.length - 1];
-        // Combine consecutive typed letters/words into a single purple pill,
-        // unless preceded by a modifier or special key (e.g. ctrl + v, win + shift + s)
-        if (last && last.kind === 'text') {
-          const prevBeforeLast = prev[prev.length - 2];
-          const isSingleKeyAfterModifier =
-            last.label.length === 1 &&
-            prevBeforeLast &&
-            prevBeforeLast.kind === 'modifier' &&
-            (e.ctrlKey || e.metaKey || e.altKey);
-          if (!isSingleKeyAfterModifier) {
-            return [
-              ...prev.slice(0, -1),
-              {
-                ...last,
-                label: last.label + char,
-              },
-            ];
-          }
-        }
-        return [
-          ...prev,
-          {
-            id: `tok-${Date.now()}-${Math.random()}`,
-            label: char,
-            kind: 'text',
-          },
-        ];
-      });
-    };
-
-    window.addEventListener('keydown', handleActionKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleActionKeyDown);
-    };
-  }, [creatorModalTab, actionAdvanceMode, actionRecordingStatus]);
-
-  const isDragItemDisallowedForTarget = (
-    targetSlotId: KeySlotId,
-    targetSub?: EncoderSubActionId
-  ): boolean => {
-    const session = dragSessionRef.current;
-    if (!session) return false;
-
-    // Checks apply when hovering over encoder rotary rotation (CW or CCW)
-    const effectiveSub =
-      targetSub ||
-      (targetSlotId === GRID_MACRO_ENCODER_SLOT ? selectedEncoderSub : undefined);
-
-    if (
-      targetSlotId === GRID_MACRO_ENCODER_SLOT &&
-      (effectiveSub === 'cw' || effectiveSub === 'ccw')
-    ) {
-      if (session.fromSlotId) {
-        const sourceItem = currentLayer[session.fromSlotId];
-        if (session.fromSubAction) {
-          const encoderActions = getEncoderActions(sourceItem);
-          const subItem = encoderActions[session.fromSubAction];
-          const check = isActionAllowedOnEncoderRotation({
-            binding: subItem?.binding,
-          });
-          return !check.allowed;
-        }
-        const check = isActionAllowedOnEncoderRotation({
-          actionType: sourceItem?.actionType,
-          execution: sourceItem?.execution,
-          binding: sourceItem?.binding || sourceItem?.label,
-        });
-        return !check.allowed;
-      }
-
-      if (session.item && !session.item.isClearIcon) {
-        const actionTypeMap: Record<MappingTabId, string> = {
-          Basic: 'Basic input',
-          Action: 'Shortcut',
-          'Multi-A': 'Multi-step action',
-          'Smart-A': 'Smart Action',
-        };
-        const check = isActionAllowedOnEncoderRotation({
-          actionType: actionTypeMap[session.sourceTab],
-          execution: session.item.execution,
-          binding:
-            session.item.listLabel ||
-            session.item.main.replace(/\n/g, ' ') ||
-            'blank',
-        });
-        return !check.allowed;
-      }
-    }
-
-    return false;
-  };
-
-  useEffect(() => {
-    const handleWindowPointerMove = (e: PointerEvent) => {
-      // 1. Handle keycap tile drag with subtle corner-held circular swing
-      const session = dragSessionRef.current;
-      if (session) {
-        const dist = Math.hypot(
-          e.clientX - session.startX,
-          e.clientY - session.startY
-        );
-        if (!session.isDragging && dist >= 4) {
-          session.isDragging = true;
-          suppressNextClickRef.current = true;
-          dragRawRotate.jump(0);
-          dragRawBobY.jump(0);
-          dragSpringRotate.jump(0);
-          dragSpringBobY.jump(0);
-          dragTileX.jump(e.clientX);
-          dragTileY.jump(e.clientY);
-          setDraggedTile({
-            item: session.item,
-            sourceTab: session.sourceTab,
-            fromSlotId: session.fromSlotId,
-            fromSubAction: session.fromSubAction,
-            x: e.clientX,
-            y: e.clientY,
-          });
-        }
-        if (session.isDragging) {
-          const vx = e.clientX - session.lastX;
-          session.lastX = e.clientX;
-          session.lastY = e.clientY;
-
-          // Direct 1:1 GPU position tracking without React re-renders
-          dragTileX.set(e.clientX);
-          dragTileY.set(e.clientY);
-
-          // Subtle circular motion as if held at the corner when dragging left/right
-          const clampedVx = Math.max(-14, Math.min(14, vx));
-          const subtleRotate = clampedVx * 0.45; // max ±6.3 deg
-          const subtleArcY = -Math.abs(clampedVx) * 0.16; // gentle 0..2.2px circular lift
-
-          dragRawRotate.set(subtleRotate);
-          dragRawBobY.set(subtleArcY);
-
-          if (dragTiltDecayTimeoutRef.current) {
-            window.clearTimeout(dragTiltDecayTimeoutRef.current);
-          }
-          dragTiltDecayTimeoutRef.current = window.setTimeout(() => {
-            dragRawRotate.set(0);
-            dragRawBobY.set(0);
-          }, 55);
-
-          // Throttled hit-testing on animation frames to eliminate layout thrashing
-          lastPointerPosRef.current = { x: e.clientX, y: e.clientY };
-          if (dropCheckRafRef.current === null) {
-            dropCheckRafRef.current = requestAnimationFrame(() => {
-              dropCheckRafRef.current = null;
-              const { x, y } = lastPointerPosRef.current;
-              const el = document.elementFromPoint(x, y);
-              const subEl = el?.closest(
-                '[data-drop-encoder-sub]'
-              ) as HTMLElement | null;
-              if (subEl) {
-                const slotId = subEl.getAttribute(
-                  'data-drop-slot'
-                ) as KeySlotId | null;
-                const subAction = subEl.getAttribute(
-                  'data-drop-encoder-sub'
-                ) as EncoderSubActionId | null;
-                if (slotId && subAction) {
-                  const isDisallowed = isDragItemDisallowedForTarget(slotId, subAction);
-                  if (
-                    dragOverTargetRef.current?.slotId !== slotId ||
-                    dragOverTargetRef.current?.subAction !== subAction ||
-                    dragOverTargetRef.current?.isDisallowed !== isDisallowed
-                  ) {
-                    const next = { slotId, subAction, isDisallowed };
-                    dragOverTargetRef.current = next;
-                    setDragOverTarget(next);
-                  }
-                  return;
-                }
-              }
-              const slotEl = el?.closest('[data-drop-slot]') as HTMLElement | null;
-              if (slotEl) {
-                const slotId = slotEl.getAttribute(
-                  'data-drop-slot'
-                ) as KeySlotId | null;
-                if (slotId) {
-                  const isDisallowed = isDragItemDisallowedForTarget(slotId);
-                  if (
-                    dragOverTargetRef.current?.slotId !== slotId ||
-                    dragOverTargetRef.current?.subAction !== undefined ||
-                    dragOverTargetRef.current?.isDisallowed !== isDisallowed
-                  ) {
-                    const next = { slotId, isDisallowed };
-                    dragOverTargetRef.current = next;
-                    setDragOverTarget(next);
-                  }
-                  return;
-                }
-              }
-              if (dragOverTargetRef.current !== null) {
-                dragOverTargetRef.current = null;
-                setDragOverTarget(null);
-              }
-            });
-          }
-        }
-        return;
-      }
-
-      // 2. Handle dragging/reordering an Advance Mode "Assign Key" capsule via the 6-dot handle
-      const advDrag = advStepDragRef.current;
-      if (advDrag) {
-        const dy = e.clientY - advDrag.startY;
-        const swapThreshold = 54;
-        if (Math.abs(dy) >= swapThreshold) {
-          const dir = dy > 0 ? 1 : -1;
-          let didSwap = false;
-          setActionAdvanceSteps((prev) => {
-            const idx = prev.findIndex((s) => s.id === advDrag.id);
-            const targetIdx = idx + dir;
-            if (idx === -1 || targetIdx < 0 || targetIdx >= prev.length) {
-              return prev;
-            }
-            didSwap = true;
-            const next = [...prev];
-            const [moved] = next.splice(idx, 1);
-            next.splice(targetIdx, 0, moved);
-            return next;
-          });
-          if (didSwap) {
-            advDrag.startY += dir * swapThreshold;
-          }
-        }
-        setDraggingAdvStep({
-          id: advDrag.id,
-          offsetY: e.clientY - advDrag.startY,
-        });
-        return;
-      }
-
-      // 3. Handle moving the Macropad + "Edit layout" unit in the blank area
-      const padDrag = macropadDragRef.current;
-      if (padDrag) {
-        const dx = e.clientX - padDrag.startX;
-        const dy = e.clientY - padDrag.startY;
-        if (!padDrag.isMoving && Math.hypot(dx, dy) >= 4) {
-          padDrag.isMoving = true;
-          suppressNextClickRef.current = true;
-          setIsDraggingMacropad(true);
-        }
-        if (padDrag.isMoving) {
-          const nextClamped = clampMacropadOffset(
-            padDrag.initialOffsetX + dx,
-            padDrag.initialOffsetY + dy
-          );
-          macropadMotionX.set(nextClamped.x);
-          macropadMotionY.set(nextClamped.y);
-        }
-      }
-    };
-
-    const handleWindowPointerUp = (e: PointerEvent) => {
-      if (advStepDragRef.current) {
-        advStepDragRef.current = null;
-        setDraggingAdvStep(null);
-      }
-
-      if (dropCheckRafRef.current !== null) {
-        cancelAnimationFrame(dropCheckRafRef.current);
-        dropCheckRafRef.current = null;
-      }
-      dragOverTargetRef.current = null;
-
-      if (macropadDragRef.current) {
-        if (macropadDragRef.current.isMoving) {
-          const finalX = macropadMotionX.get();
-          const finalY = macropadMotionY.get();
-          setMacropadOffset({ x: finalX, y: finalY });
-          setTimeout(() => {
-            suppressNextClickRef.current = false;
-          }, 40);
-        }
-        macropadDragRef.current = null;
-        setIsDraggingMacropad(false);
-      }
-
-      const session = dragSessionRef.current;
-      if (!session) return;
-      if (dragTiltDecayTimeoutRef.current) {
-        window.clearTimeout(dragTiltDecayTimeoutRef.current);
-      }
-      if (session.isDragging) {
-        const el = document.elementFromPoint(e.clientX, e.clientY);
-        const subEl = el?.closest('[data-drop-encoder-sub]') as HTMLElement | null;
-        if (subEl) {
-          const slotId = subEl.getAttribute('data-drop-slot') as KeySlotId | null;
-          const subAction = subEl.getAttribute(
-            'data-drop-encoder-sub'
-          ) as EncoderSubActionId | null;
-          if (slotId && subAction) {
-            if (session.fromSlotId) {
-              swapMacropadSlots(
-                session.fromSlotId,
-                slotId,
-                session.fromSubAction,
-                subAction
-              );
-            } else {
-              assignItemToSlot(
-                session.item,
-                slotId,
-                subAction,
-                session.sourceTab
-              );
-            }
-          }
-        } else {
-          const slotEl = el?.closest('[data-drop-slot]') as HTMLElement | null;
-          if (slotEl) {
-            const slotId = slotEl.getAttribute('data-drop-slot') as KeySlotId | null;
-            if (slotId) {
-              if (session.fromSlotId) {
-                swapMacropadSlots(
-                  session.fromSlotId,
-                  slotId,
-                  session.fromSubAction,
-                  undefined
-                );
-              } else {
-                assignItemToSlot(
-                  session.item,
-                  slotId,
-                  undefined,
-                  session.sourceTab
-                );
-              }
-            }
-          }
-        }
-        setTimeout(() => {
-          suppressNextClickRef.current = false;
-        }, 40);
-      }
-      dragSessionRef.current = null;
-      setDraggedTile(null);
-      setDragOverTarget(null);
-    };
-
-    window.addEventListener('pointermove', handleWindowPointerMove);
-    window.addEventListener('pointerup', handleWindowPointerUp);
-    return () => {
-      window.removeEventListener('pointermove', handleWindowPointerMove);
-      window.removeEventListener('pointerup', handleWindowPointerUp);
-    };
+  useKeyRecorder({
+    creatorModalTab,
+    actionAdvanceMode,
+    actionRecordingStatus,
+    setActionTokens,
   });
 
-  const handleStartTileDrag = (
-    e: React.PointerEvent,
-    item: BasicTileItem,
-    sourceTab: MappingTabId = mappingTab
-  ) => {
-    if (e.button !== 0) return;
-    dragSessionRef.current = {
-      item,
-      sourceTab,
-      startX: e.clientX,
-      startY: e.clientY,
-      lastX: e.clientX,
-      lastY: e.clientY,
-      isDragging: false,
-    };
-  };
-
-  const handleStartMacropadMove = (e: React.PointerEvent) => {
-    if (e.button !== 0) return;
-    // Only move the macropad when holding the black outer part (not any key or encoder button)
-    if ((e.target as HTMLElement).closest('button')) return;
-    if (dragSessionRef.current) return;
-    macropadDragRef.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      initialOffsetX: macropadOffset.x,
-      initialOffsetY: macropadOffset.y,
-      isMoving: false,
-    };
-  };
+  const {
+    draggedTile,
+    dragOverTarget,
+    dragTileX,
+    dragTileY,
+    dragSpringBobY,
+    dragSpringRotate,
+    handleStartTileDrag,
+    handleStartMacropadMove,
+    handleStartMacropadKeyDrag,
+  } = useDragAndDrop({
+    mappingTab,
+    selectedEncoderSub,
+    currentLayer,
+    currentProfile,
+    effectiveLayerIndex,
+    simulationMode,
+    macropadOffset,
+    setMacropadOffset,
+    setIsDraggingMacropad,
+    macropadMotionX,
+    macropadMotionY,
+    clampMacropadOffset,
+    suppressNextClickRef,
+    advStepDragRef,
+    setDraggingAdvStep,
+    setActionAdvanceSteps,
+    swapMacropadSlots,
+    assignItemToSlot,
+    getEncoderActions,
+    isActionAllowedOnEncoderRotation,
+  });
 
   const handleResetMacropadCenter = (e: React.MouseEvent) => {
     // Double-clicking on the black outer part returns the macropad to the center
@@ -2776,80 +1684,6 @@ export default function App() {
     animate(macropadMotionX, target.x, { type: 'spring', stiffness: 320, damping: 40 });
     animate(macropadMotionY, target.y, { type: 'spring', stiffness: 320, damping: 40 });
     setMacropadOffset(clampMacropadOffset(0, 0));
-  };
-
-  const handleStartMacropadKeyDrag = (
-    e: React.PointerEvent,
-    slotId: KeySlotId,
-    subAction?: EncoderSubActionId
-  ) => {
-    if (e.button !== 0) return;
-    if (simulationMode && !subAction && slotId !== GRID_MACRO_ENCODER_SLOT &&
-        cheatSheetCommand(currentLayer[slotId]?.binding) === 'hold-start') {
-      const command = window.electronAPI?.commandCheatSheet;
-      if (!command) return;
-      void window.electronAPI?.updateCheatSheet?.(cheatSheetSnapshot(currentProfile, effectiveLayerIndex));
-      void command('hold-start', 'simulation');
-      const pointerId = e.pointerId;
-      const release = (event: PointerEvent) => {
-        if (event.pointerId !== pointerId) return;
-        window.removeEventListener('pointerup', release);
-        window.removeEventListener('pointercancel', release);
-        void command('hold-end', 'simulation');
-      };
-      window.addEventListener('pointerup', release);
-      window.addEventListener('pointercancel', release);
-      return;
-    }
-    // Drag encoder bindings from their CW / Press / CCW capsule, not the knob body.
-    if (slotId === GRID_MACRO_ENCODER_SLOT && !subAction) return;
-
-    const assignment = currentLayer[slotId];
-    if (
-      !subAction &&
-      !assignment?.iconId &&
-      (!assignment?.label ||
-        assignment.label === '—' ||
-        assignment.binding === 'blank')
-    ) {
-      return;
-    }
-
-    let displayLabel = assignment?.label || slotId.toUpperCase();
-    let displayBinding = assignment?.binding || displayLabel;
-    let displayExecution = assignment?.execution;
-
-    if (subAction && slotId === GRID_MACRO_ENCODER_SLOT) {
-      const actions = getEncoderActions(assignment);
-      const subEntry = actions[subAction];
-      if (!subEntry || subEntry.label === '—' || subEntry.binding === 'blank') {
-        return;
-      }
-      displayLabel = subEntry.label || subAction.toUpperCase();
-      displayBinding = subEntry.binding || displayLabel;
-      displayExecution = subEntry.execution;
-    }
-
-    const previewItem: BasicTileItem = {
-      id: `macropad-drag-${slotId}-${subAction || 'main'}`,
-      main: displayLabel,
-      macropadLabel: displayLabel,
-      listLabel: displayBinding,
-      iconId: subAction ? undefined : assignment?.iconId,
-      execution: displayExecution,
-    };
-
-    dragSessionRef.current = {
-      item: previewItem,
-      sourceTab: 'Basic',
-      fromSlotId: slotId,
-      fromSubAction: subAction,
-      startX: e.clientX,
-      startY: e.clientY,
-      lastX: e.clientX,
-      lastY: e.clientY,
-      isDragging: false,
-    };
   };
 
   const runSimulationAction = (
@@ -3687,111 +2521,19 @@ export default function App() {
       {/* ROTARY ROTATION LIMITATION MODAL */}
       <AnimatePresence>
         {rotaryLimitationModal?.open && (
-          <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="rotary-limitation-modal-title"
-            onClick={() => setRotaryLimitationModal(null)}
-          >
-            <div
-              className="w-full max-w-[440px] rounded-2xl bg-white p-6 shadow-2xl border border-neutral-200/90 flex flex-col gap-4 text-left animate-in zoom-in-95 duration-150"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Header */}
-              <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800 shrink-0">
-                  <svg
-                    className="w-5 h-5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M12 6v6l4 2" />
-                  </svg>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3
-                      id="rotary-limitation-modal-title"
-                      className="text-[15px] font-semibold text-neutral-900 tracking-tight"
-                    >
-                      Rotary Dial Limitation
-                    </h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium uppercase bg-neutral-100 text-neutral-600 border border-neutral-200">
-                      Rotary {rotaryLimitationModal.direction.toUpperCase()}
-                    </span>
-                  </div>
-                  <p className="text-[12px] text-neutral-500 mt-0.5 truncate">
-                    {rotaryLimitationModal.actionTitle
-                      ? `Cannot assign "${rotaryLimitationModal.actionTitle}" to rotation`
-                      : 'Action cannot be assigned to rotary rotation'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Explanation card */}
-              <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200/80 text-[12px] text-neutral-700 leading-relaxed flex flex-col gap-2.5">
-                <div>
-                  <span className="font-semibold text-neutral-900 block mb-0.5">
-                    Why can't this be assigned to rotation?
-                  </span>
-                  <p className="text-neutral-600">
-                    {rotaryLimitationModal.reason ||
-                      'Turning the rotary dial triggers rapid, instantaneous detent pulses (ideal for Volume, Scrolling, Zoom, or Brush Sizing). Multi-step sequences and Smart Action background scripts cannot run reliably per detent click.'}
-                  </p>
-                </div>
-                <div className="pt-2 border-t border-neutral-200/70">
-                  <span className="font-semibold text-neutral-900 block mb-0.5">
-                    Where can you assign it instead?
-                  </span>
-                  <p className="text-neutral-600">
-                    You can assign mouse clicks, Multi-Actions, and key actions to any of the <span className="font-medium text-neutral-900">9 Grid Keys</span> or to <span className="font-medium text-neutral-900">Dial Press</span> (the center push switch on the rotary knob).
-                  </p>
-                </div>
-              </div>
-
-              {/* Setting: Don't show again */}
-              <label className="flex items-center gap-2.5 px-1 py-0.5 cursor-pointer select-none text-[12px] text-neutral-600 hover:text-neutral-900">
-                <input
-                  type="checkbox"
-                  checked={suppressRotaryModal}
-                  onChange={(e) => handleToggleSuppressRotaryModal(e.target.checked)}
-                  className="w-4 h-4 rounded border-neutral-300 text-black focus:ring-black cursor-pointer"
-                />
-                <span>
-                  Don't show this notification again{' '}
-                  <span className="text-neutral-400 text-[11px]">(show a subtle toast at the bottom instead)</span>
-                </span>
-              </label>
-
-              {/* Actions */}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRotaryLimitationModal(null);
-                    setSelectedKey(GRID_MACRO_ENCODER_SLOT);
-                    setSelectedEncoderSub('press');
-                  }}
-                  className="px-3.5 py-2 rounded-xl text-[12px] font-medium text-neutral-700 hover:bg-neutral-100 transition-colors cursor-pointer"
-                >
-                  Switch to Dial Press
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRotaryLimitationModal(null)}
-                  className="px-4 py-2 rounded-xl text-[12px] font-medium bg-black text-white hover:bg-neutral-800 transition-colors cursor-pointer shadow-sm"
-                >
-                  Got it
-                </button>
-              </div>
-            </div>
-          </div>
+          <RotaryLimitationModal
+            direction={rotaryLimitationModal.direction}
+            reason={rotaryLimitationModal.reason}
+            actionTitle={rotaryLimitationModal.actionTitle}
+            suppressRotaryModal={suppressRotaryModal}
+            onToggleSuppress={handleToggleSuppressRotaryModal}
+            onSwitchToDialPress={() => {
+              setRotaryLimitationModal(null);
+              setSelectedKey(GRID_MACRO_ENCODER_SLOT);
+              setSelectedEncoderSub('press');
+            }}
+            onClose={() => setRotaryLimitationModal(null)}
+          />
         )}
       </AnimatePresence>
 
