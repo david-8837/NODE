@@ -892,6 +892,14 @@ export default function App() {
     void requestHardwareProfile(activeProfileIndex);
   }, [deviceStatus.state, deviceSyncReady, activeProfileIndex, deviceActiveProfileSlot, requestHardwareProfile]);
 
+  const hasSessionPreSyncBackupRef = useRef(false);
+
+  useEffect(() => {
+    if (deviceStatus.state !== 'connected') {
+      hasSessionPreSyncBackupRef.current = false;
+    }
+  }, [deviceStatus.state]);
+
   useEffect(() => {
     const bridge = window.macropad;
     if (!bridge || deviceStatus.state !== 'connected' || !deviceSyncReady) return;
@@ -918,32 +926,37 @@ export default function App() {
       if (configKey === lastSyncedConfigKeyRef.current) return;
       void (async () => {
         try {
-          const current = await bridge.request({ cmd: 'get_config' });
-          if (cancelled || configKey === lastSyncedConfigKeyRef.current) return;
-          if (!current.ok || !current.snapshot) {
-            showToast(
-              `Profile saved locally; device sync paused because a pre-sync backup could not be read: ${
-                current.error || 'no keymap snapshot returned'
-              }`
-            );
-            return;
-          }
-          if (!deviceKeymapFileTools) {
-            showToast('Profile saved locally; device sync paused because local backup tools are unavailable');
-            return;
-          }
+          let backupWarnings: string[] = [];
+          if (!hasSessionPreSyncBackupRef.current) {
+            const current = await bridge.request({ cmd: 'get_config' });
+            if (cancelled || configKey === lastSyncedConfigKeyRef.current) return;
+            if (!current.ok || !current.snapshot) {
+              showToast(
+                `Profile saved locally; device sync paused because a pre-sync backup could not be read: ${
+                  current.error || 'no keymap snapshot returned'
+                }`
+              );
+              return;
+            }
+            if (!deviceKeymapFileTools) {
+              showToast('Profile saved locally; device sync paused because local backup tools are unavailable');
+              return;
+            }
 
-          const backup = deviceKeymapFileTools.savePreSyncSnapshot(current.snapshot, {
-            device: deviceStatus.device,
-            firmware: deviceStatus.fw,
-          });
-          if (!backup.ok) {
-            showToast(
-              `Profile saved locally; device sync paused because the pre-sync backup could not be saved: ${
-                backup.error || 'unknown storage error'
-              }`
-            );
-            return;
+            const backup = deviceKeymapFileTools.savePreSyncSnapshot(current.snapshot, {
+              device: deviceStatus.device,
+              firmware: deviceStatus.fw,
+            });
+            if (!backup.ok) {
+              showToast(
+                `Profile saved locally; device sync paused because the pre-sync backup could not be saved: ${
+                  backup.error || 'unknown storage error'
+                }`
+              );
+              return;
+            }
+            hasSessionPreSyncBackupRef.current = true;
+            backupWarnings = current.warnings ?? [];
           }
           if (cancelled || configKey === lastSyncedConfigKeyRef.current) return;
 
@@ -987,7 +1000,7 @@ export default function App() {
 
           const syncWarnings = [
             ...configWarnings,
-            ...(current.warnings ?? []),
+            ...backupWarnings,
             ...(synced.warnings ?? []),
           ];
           showToast(

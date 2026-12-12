@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
 import type { InstalledApplication } from '../appSettings';
@@ -70,6 +70,9 @@ export function AppRulePicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const closeTimerRef = useRef<number | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const isInputFocusedRef = useRef(false);
 
   const openMenu = () => {
     if (closeTimerRef.current) {
@@ -81,9 +84,27 @@ export function AppRulePicker({
   };
 
   const scheduleClose = () => {
+    if (isInputFocusedRef.current || document.activeElement === inputRef.current) {
+      return;
+    }
     if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
-    closeTimerRef.current = window.setTimeout(() => setOpen(false), 140);
+    closeTimerRef.current = window.setTimeout(() => {
+      if (isInputFocusedRef.current || document.activeElement === inputRef.current) return;
+      setOpen(false);
+    }, 140);
   };
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        isInputFocusedRef.current = false;
+        setOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', handlePointerDown);
+    return () => window.removeEventListener('pointerdown', handlePointerDown);
+  }, [open]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const filteredRecent = recentApps.filter((app) =>
@@ -108,6 +129,7 @@ export function AppRulePicker({
 
   return (
     <div
+      ref={containerRef}
       className="relative flex-1 min-w-[125px]"
       onMouseEnter={openMenu}
       onMouseLeave={scheduleClose}
@@ -150,11 +172,28 @@ export function AppRulePicker({
             className="absolute left-0 bottom-[30px] w-[220px] rounded-[12px] bg-white dark:bg-[#1e1e22] border border-[#d4d4d8] dark:border-neutral-700 shadow-[0_8px_22px_rgba(0,0,0,0.14)] p-[6px] z-50"
           >
             <input
+              ref={inputRef}
               type="text"
               value={query}
+              onFocus={() => {
+                isInputFocusedRef.current = true;
+                if (closeTimerRef.current) {
+                  window.clearTimeout(closeTimerRef.current);
+                  closeTimerRef.current = null;
+                }
+              }}
+              onBlur={() => {
+                isInputFocusedRef.current = false;
+              }}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  isInputFocusedRef.current = false;
+                  setOpen(false);
+                  return;
+                }
                 if (e.key === 'Enter' && query.trim()) {
+                  isInputFocusedRef.current = false;
                   onChange(query.trim());
                   setQuery('');
                   setOpen(false);

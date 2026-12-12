@@ -73,6 +73,7 @@ export class QmkViaBridge {
   private lastTriggerSeq: number | null = null;
   private lastMatrixSeq: number | null = null;
   private status: QmkViaStatus;
+  private cachedKeymapSnapshot: ViaKeymapSnapshot | null = null;
   private statusListeners = new Set<(status: QmkViaStatus) => void>();
   private eventListeners = new Set<(event: unknown) => void>();
 
@@ -83,7 +84,7 @@ export class QmkViaBridge {
 
     // Asynchronous device-originated Raw HID events (layer changes & host action triggers)
     if (bytes[0] === MP_HID_PREFIX && bytes[1] === MP_EVT_LAYER_STATE) {
-      const deviceActiveLayer = Math.min(3, Math.max(0, bytes[2] ?? 0));
+      const deviceActiveLayer = Math.min(5, Math.max(0, bytes[2] ?? 0));
       const activeProfileSlot = Math.min(3, Math.max(0, bytes[3] ?? 0));
       this.setStatus({
         ...this.status,
@@ -169,6 +170,7 @@ export class QmkViaBridge {
     device.removeEventListener('inputreport', this.onInputReport);
     this.device = null;
     this.layerCount = 0;
+    this.cachedKeymapSnapshot = null;
     this.lastTriggerSeq = null;
     this.lastMatrixSeq = null;
     this.pending?.reject(new Error('The QMK/VIA device disconnected'));
@@ -283,6 +285,7 @@ export class QmkViaBridge {
     const device = this.device;
     this.device = null;
     this.layerCount = 0;
+    this.cachedKeymapSnapshot = null;
     this.lastTriggerSeq = null;
     this.lastMatrixSeq = null;
     this.pending?.reject(new Error('The QMK/VIA device was disconnected by the user'));
@@ -396,7 +399,8 @@ export class QmkViaBridge {
           request.saveCurrentProfile !== false ? 1 : 0,
         ]));
         const activeProfileSlot = Math.min(3, Math.max(0, res[2] ?? slot));
-        const deviceActiveLayer = Math.min(3, Math.max(0, res[3] ?? (this.status.deviceActiveLayer ?? 0)));
+        const deviceActiveLayer = Math.min(5, Math.max(0, res[3] ?? (this.status.deviceActiveLayer ?? 0)));
+        this.cachedKeymapSnapshot = null;
         this.setStatus({ ...this.status, activeProfileSlot, deviceActiveLayer });
         return { ok: true, activeProfileSlot, deviceActiveLayer };
       } catch (error) {
@@ -416,7 +420,8 @@ export class QmkViaBridge {
           slot,
         ]));
         const activeProfileSlot = Math.min(3, Math.max(0, res[2] ?? slot));
-        const deviceActiveLayer = Math.min(3, Math.max(0, res[3] ?? (this.status.deviceActiveLayer ?? 0)));
+        const deviceActiveLayer = Math.min(5, Math.max(0, res[3] ?? (this.status.deviceActiveLayer ?? 0)));
+        this.cachedKeymapSnapshot = null;
         this.setStatus({ ...this.status, activeProfileSlot, deviceActiveLayer });
         return { ok: true, activeProfileSlot, deviceActiveLayer };
       } catch (error) {
@@ -499,6 +504,7 @@ export class QmkViaBridge {
           };
         }
         const restored = await this.restoreDeviceKeymap(request.snapshot, layerCount);
+        this.cachedKeymapSnapshot = null;
         return {
           ok: true,
           layerCount,
@@ -520,7 +526,7 @@ export class QmkViaBridge {
 
     const warnings: string[] = [];
     try {
-      const reportedLayers = await this.readLayerCount();
+      const reportedLayers = this.layerCount > 0 ? this.layerCount : await this.readLayerCount();
       const configuredLayers = request.config.layers.length;
       // A profile owns the entire device image. SAVE_PROFILE copies *every* layer
       // and slot of the live keymap into the profile's EEPROM slot, so anything
@@ -540,6 +546,16 @@ export class QmkViaBridge {
         warnings.push('The configurator supports at most 8 layers; higher device layers were left unchanged');
       }
 
+      const cachedLayers =
+        this.cachedKeymapSnapshot &&
+        this.cachedKeymapSnapshot.layerCount === reportedLayers &&
+        this.cachedKeymapSnapshot.layers.length >= layersToWrite
+          ? this.cachedKeymapSnapshot.layers
+          : null;
+      const nextCachedLayers = cachedLayers
+        ? cachedLayers
+        : ([] as ViaKeymapSnapshot['layers']);
+
       for (let layer = 0; layer < layersToWrite; layer++) {
         const layerConfig = request.config.layers[layer];
         const usable = !!layerConfig && typeof layerConfig === 'object';
@@ -555,15 +571,21 @@ export class QmkViaBridge {
           ? layerConfig.enc
           : {};
 
+        const cachedLayer = cachedLayers ? cachedLayers[layer] : null;
+        const nextLayerKeys: Record<string, number> = cachedLayer ? cachedLayer.keys : {};
+        const nextLayerEnc = cachedLayer ? cachedLayer.enc : { ccw: 0, cw: 0, press: 0 };
+
         for (const [slot, row, col] of KEY_SLOTS) {
           const action = Object.hasOwn(layerKeys, slot) ? layerKeys[slot] : undefined;
           const keycode = keycodeForDevice(action, reportedLayers);
           if (keycode === null) {
             warnings.push(unsupportedActionWarning(layer + 1, slot.toUpperCase(), action, reportedLayers));
+            if (!cachedLayer) nextLayerKeys[slot] = await this.readKeycode(layer, row, col);
             continue;
           }
-          const current = await this.readKeycode(layer, row, col);
+          const current = cachedLayer ? cachedLayer.keys[slot] : await this.readKeycode(layer, row, col);
           if (current !== keycode) await this.setKeycode(layer, row, col, keycode);
+          nextLayerKeys[slot] = keycode;
         }
 
         {
@@ -571,16 +593,18 @@ export class QmkViaBridge {
           const pressKeycode = keycodeForDevice(pressAction, reportedLayers);
           if (pressKeycode === null) {
             warnings.push(unsupportedActionWarning(layer + 1, 'encoder press', pressAction, reportedLayers));
+            if (!cachedLayer) nextLayerEnc.press = await this.readKeycode(layer, 3, 0);
           } else {
-            const current = await this.readKeycode(layer, 3, 0);
+            const current = cachedLayer ? cachedLayer.enc.press : await this.readKeycode(layer, 3, 0);
             if (current !== pressKeycode) await this.setKeycode(layer, 3, 0, pressKeycode);
+            nextLayerEnc.press = pressKeycode;
           }
         }
 
         for (const direction of [
           { name: 'ccw', clockwise: false },
           { name: 'cw', clockwise: true },
-        ]) {
+        ] as const) {
           const action = Object.hasOwn(layerEnc, direction.name) ? layerEnc[direction.name] : undefined;
           const keycode = keycodeForDevice(action, reportedLayers);
           if (keycode === null) {
@@ -590,11 +614,28 @@ export class QmkViaBridge {
               action,
               reportedLayers
             ));
+            if (!cachedLayer) nextLayerEnc[direction.name] = await this.readEncoder(layer, direction.clockwise);
             continue;
           }
-          const current = await this.readEncoder(layer, direction.clockwise);
+          const current = cachedLayer
+            ? cachedLayer.enc[direction.name]
+            : await this.readEncoder(layer, direction.clockwise);
           if (current !== keycode) await this.setEncoder(layer, direction.clockwise, keycode);
+          nextLayerEnc[direction.name] = keycode;
         }
+
+        if (!cachedLayers) {
+          nextCachedLayers.push({ keys: nextLayerKeys, enc: nextLayerEnc });
+        }
+      }
+
+      if (!cachedLayers && nextCachedLayers.length === layersToWrite) {
+        this.cachedKeymapSnapshot = {
+          protocolVersion: VIA_PROTOCOL_VERSION,
+          layerCount: reportedLayers,
+          capturedLayerCount: layersToWrite,
+          layers: nextCachedLayers,
+        };
       }
 
       if (
@@ -740,12 +781,14 @@ export class QmkViaBridge {
         },
       });
     }
-    return {
+    const snapshot: ViaKeymapSnapshot = {
       protocolVersion: VIA_PROTOCOL_VERSION,
       layerCount,
       capturedLayerCount,
       layers,
     };
+    this.cachedKeymapSnapshot = snapshot;
+    return snapshot;
   }
 
   private async restoreDeviceKeymap(
