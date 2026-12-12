@@ -12,3 +12,4 @@ export * from './useSettingsAndFirmware';
 export * from './useKeyRecorder';
 export * from './useDragAndDrop';
 export * from './useHardwareTelemetry';
+export * from './useAutoProfileSwitch';

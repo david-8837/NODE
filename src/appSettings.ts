@@ -14,12 +14,13 @@ export interface AppSettings {
   allowDeviceNotifications: boolean;
   autoSwitchProfile: boolean;
   appProfileRules: AppProfileMappingRule[];
+  autoSwitchFallbackProfile: string;
+  autoSwitchFallbackLayer: number;
   cheatSheetGlobalHotkeyEnabled: boolean;
   cheatSheetGlobalHotkey: string;
   rotaryStepMultiplier: number;
   rotaryAcceleration: boolean;
   darkMode: boolean;
-  rgbIdleTimeoutMinutes: number;
   rgbDimOnScreenLock: boolean;
 }
 
@@ -41,12 +42,13 @@ export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = Object.freeze({
   allowDeviceNotifications: false,
   autoSwitchProfile: false,
   appProfileRules: Object.freeze([]) as unknown as AppProfileMappingRule[],
+  autoSwitchFallbackProfile: '',
+  autoSwitchFallbackLayer: -1,
   cheatSheetGlobalHotkeyEnabled: true,
   cheatSheetGlobalHotkey: 'Ctrl+Alt+M',
   rotaryStepMultiplier: 1,
   rotaryAcceleration: true,
   darkMode: false,
-  rgbIdleTimeoutMinutes: 0,
   rgbDimOnScreenLock: true,
 });
 
@@ -237,6 +239,16 @@ export function normalizeAppSettings(value: unknown): AppSettings {
           (r) => r && typeof r.id === 'string' && typeof r.processPattern === 'string'
         )
       : [],
+    autoSwitchFallbackProfile:
+      typeof raw.autoSwitchFallbackProfile === 'string'
+        ? raw.autoSwitchFallbackProfile
+        : DEFAULT_APP_SETTINGS.autoSwitchFallbackProfile,
+    autoSwitchFallbackLayer:
+      typeof raw.autoSwitchFallbackLayer === 'number' &&
+      raw.autoSwitchFallbackLayer >= -1 &&
+      raw.autoSwitchFallbackLayer <= 3
+        ? Math.round(raw.autoSwitchFallbackLayer)
+        : DEFAULT_APP_SETTINGS.autoSwitchFallbackLayer,
     cheatSheetGlobalHotkeyEnabled: typeof raw.cheatSheetGlobalHotkeyEnabled === 'boolean'
       ? raw.cheatSheetGlobalHotkeyEnabled
       : DEFAULT_APP_SETTINGS.cheatSheetGlobalHotkeyEnabled,
@@ -257,11 +269,6 @@ export function normalizeAppSettings(value: unknown): AppSettings {
       typeof raw.darkMode === 'boolean'
         ? raw.darkMode
         : DEFAULT_APP_SETTINGS.darkMode,
-    rgbIdleTimeoutMinutes:
-      typeof raw.rgbIdleTimeoutMinutes === 'number' &&
-      [0, 5, 10, 15].includes(Math.round(raw.rgbIdleTimeoutMinutes))
-        ? Math.round(raw.rgbIdleTimeoutMinutes)
-        : DEFAULT_APP_SETTINGS.rgbIdleTimeoutMinutes,
     rgbDimOnScreenLock:
       typeof raw.rgbDimOnScreenLock === 'boolean'
         ? raw.rgbDimOnScreenLock

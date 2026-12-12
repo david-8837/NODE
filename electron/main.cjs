@@ -421,6 +421,11 @@ function createWindow() {
   };
   mainWindow.webContents.on('will-navigate', handleUntrustedNavigation);
   mainWindow.webContents.on('will-redirect', handleUntrustedNavigation);
+  mainWindow.webContents.on('did-finish-load', () => {
+    try {
+      mainWindow?.webContents.setZoomFactor(0.95);
+    } catch {}
+  });
 
   if (isPersistenceSmokeTest()) {
     mainWindow.webContents.once('did-finish-load', startPersistenceSmokeTest);
@@ -691,22 +696,6 @@ app.whenReady().then(() => {
     });
     powerMonitor.on('unlock-screen', () => sendRgbIdleState(false));
     powerMonitor.on('resume', () => sendRgbIdleState(false));
-
-    setInterval(() => {
-      const settings = readStoredAppSettings();
-      if (!settings.rgbIdleTimeoutMinutes || settings.rgbIdleTimeoutMinutes <= 0) {
-        if (isSystemIdleDimmed) sendRgbIdleState(false);
-        return;
-      }
-      if (typeof powerMonitor.getSystemIdleTime === 'function') {
-        const idleSeconds = powerMonitor.getSystemIdleTime();
-        if (idleSeconds >= settings.rgbIdleTimeoutMinutes * 60) {
-          sendRgbIdleState(true);
-        } else if (isSystemIdleDimmed && idleSeconds < 5) {
-          sendRgbIdleState(false);
-        }
-      }
-    }, 15000);
   }
 });
 

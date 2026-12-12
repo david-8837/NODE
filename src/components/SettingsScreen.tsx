@@ -1,13 +1,21 @@
-import React from 'react';
-import { motion } from 'motion/react';
+import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { runInkBleedThemeTransition } from '../inkBleedTransition';
 import type { QmkViaStatus } from '../qmkViaBridge';
+import type { AppProfileMappingRule } from '../activeWindow';
 import type {
   AppSettingKey,
+  InstalledApplication,
   SettingsCapabilities,
   SupportLinkKey,
 } from '../appSettings';
 import { SettingsSwitch } from './SettingsSwitch';
-import { InfoCircleIcon, WarningTriangleIcon } from './UiIcons';
+import { WarningTriangleIcon } from './UiIcons';
+import {
+  AppRulePicker,
+  ProfileRuleDropdown,
+  SettingsInfoTooltip,
+} from './SettingsRuleControls';
 
 export interface SettingsScreenProps {
   deviceStatus: QmkViaStatus;
@@ -24,10 +32,21 @@ export interface SettingsScreenProps {
   rotaryStepMultiplier?: number;
   rotaryAcceleration?: boolean;
   darkMode?: boolean;
-  rgbIdleTimeoutMinutes?: number;
   rgbDimOnScreenLock?: boolean;
+  autoSwitchProfile?: boolean;
+  appProfileRules?: AppProfileMappingRule[];
+  autoSwitchFallbackProfile?: string;
+  autoSwitchFallbackLayer?: number;
+  profileOptions?: Array<{ name: string; layerCount: number }>;
+  recentApps?: string[];
+  installedApplications?: InstalledApplication[];
+  loadInstalledApplications?: () => Promise<unknown>;
+  lastDetectedAppName?: string;
   firmwareAutoFlashPending?: boolean;
-  handleAppSettingChange: (key: AppSettingKey, value: boolean | string | number) => Promise<void> | void;
+  handleAppSettingChange: (
+    key: AppSettingKey,
+    value: boolean | string | number | AppProfileMappingRule[]
+  ) => Promise<void> | void;
   handleToggleCheatSheet?: () => void;
   handleOpenSupportLink: (key: SupportLinkKey, label: string) => Promise<void> | void;
   handleCheckFirmwareUpdate: () => Promise<void> | void;
@@ -52,8 +71,16 @@ export function SettingsScreen({
   rotaryStepMultiplier = 1,
   rotaryAcceleration = true,
   darkMode = false,
-  rgbIdleTimeoutMinutes = 0,
   rgbDimOnScreenLock = true,
+  autoSwitchProfile = false,
+  appProfileRules = [],
+  autoSwitchFallbackProfile = '',
+  autoSwitchFallbackLayer = -1,
+  profileOptions = [],
+  recentApps = [],
+  installedApplications = [],
+  loadInstalledApplications,
+  lastDetectedAppName,
   firmwareAutoFlashPending = false,
   handleAppSettingChange,
   handleToggleCheatSheet,
@@ -64,6 +91,63 @@ export function SettingsScreen({
   handleResetLocalConfig,
   handleAdvanceFlash,
 }: SettingsScreenProps) {
+  const [newRuleProcess, setNewRuleProcess] = useState('');
+  const [newRuleTitle, setNewRuleTitle] = useState('');
+  const [newRuleProfile, setNewRuleProfile] = useState('');
+  const [newRuleLayer, setNewRuleLayer] = useState<string>('keep');
+  const [rulesDrawerOverflowVisible, setRulesDrawerOverflowVisible] = useState(autoSwitchProfile);
+
+  const profileNames = profileOptions.map((p) => p.name);
+  const effectiveRuleProfile = newRuleProfile || profileNames[0] || '';
+  const selectedProfileMeta = profileOptions.find((p) => p.name === effectiveRuleProfile);
+  const layerOptions = [
+    { value: 'keep', label: 'Any layer' },
+    ...Array.from({ length: selectedProfileMeta?.layerCount ?? 4 }, (_, idx) => ({
+      value: String(idx),
+      label: `Layer ${idx + 1}`,
+    })),
+  ];
+  const selectedLayerLabel =
+    layerOptions.find((opt) => opt.value === newRuleLayer)?.label ?? 'Any layer';
+
+  const handleAddAppRule = () => {
+    const proc = newRuleProcess.trim();
+    const title = newRuleTitle.trim();
+    if ((!proc && !title) || !effectiveRuleProfile) return;
+    const parsedLayer = newRuleLayer === 'keep' ? undefined : Number(newRuleLayer);
+    const nextRules: AppProfileMappingRule[] = [
+      ...appProfileRules,
+      {
+        id: `app-rule-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        processPattern: proc,
+        ...(title ? { titlePattern: title } : {}),
+        targetProfileName: effectiveRuleProfile,
+        ...(typeof parsedLayer === 'number' && !Number.isNaN(parsedLayer)
+          ? { targetLayerIndex: parsedLayer }
+          : {}),
+        enabled: true,
+      },
+    ];
+    void handleAppSettingChange('appProfileRules', nextRules);
+    setNewRuleProcess('');
+    setNewRuleTitle('');
+    setNewRuleLayer('keep');
+  };
+
+  const handleToggleDarkMode = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const nextDark = !darkMode;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+
+    runInkBleedThemeTransition(x, y, () => {
+      document.documentElement.classList.toggle('dark', nextDark);
+      document.body.classList.toggle('dark', nextDark);
+      document.body.style.backgroundColor = nextDark ? '#121214' : '#efefef';
+      void handleAppSettingChange('darkMode', nextDark);
+    });
+  };
+
   return (
     <motion.main
       key="settings-screen"
@@ -74,11 +158,10 @@ export function SettingsScreen({
       className="settings-screen flex-1 flex flex-col justify-between items-center w-full px-4 overflow-y-auto bg-[#efefef] dark:bg-[#121214] transition-colors duration-200"
     >
       <div className="flex-1 flex items-start justify-center w-full">
-        <div className="w-full max-w-[1000px] my-8">
-          <header className="mb-6">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0051ff] dark:text-[#7da5ff]">NODE studio</p>
-            <h1 className="mt-2 text-[27px] font-semibold tracking-[-0.025em] text-[#222222] dark:text-[#f4f4f5]">Settings</h1>
-            <p className="mt-2 text-[14px] leading-[1.5] text-[#626262] dark:text-[#a1a1aa]">Manage the app, device behavior, updates, and support.</p>
+        <div className="w-full max-w-[1000px] mt-3 mb-6">
+          <header className="mb-4">
+            <h1 className="text-[27px] font-semibold tracking-[-0.025em] text-[#222222] dark:text-[#f4f4f5]">Settings</h1>
+            <p className="mt-1 text-[14px] leading-[1.5] text-[#626262] dark:text-[#a1a1aa]">Manage the app, device behavior, updates, and support.</p>
           </header>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
           <div className="flex flex-col gap-[12px]">
@@ -199,9 +282,10 @@ export function SettingsScreen({
                 <div className="py-[8px] flex items-center justify-between">
                   <span className="text-[#585858] flex items-center gap-[5px]">
                     <span>Allow terminal commands via Smart Actions</span>
-                    <span className="text-[#666666]">
-                      <InfoCircleIcon size={11} />
-                    </span>
+                    <SettingsInfoTooltip
+                      title="Allow terminal commands"
+                      description="Terminal commands run on this computer. Enable only for trusted Smart Actions."
+                    />
                   </span>
                   <SettingsSwitch
                     checked={allowTerminalSmartActions}
@@ -222,9 +306,10 @@ export function SettingsScreen({
                 <div className="pt-[8px] pb-[2px] flex items-center justify-between">
                   <span className="text-[#585858] flex items-center gap-[5px]">
                     <span>Dynamic rotary acceleration</span>
-                    <span className="text-[#666666]">
-                      <InfoCircleIcon size={11} />
-                    </span>
+                    <SettingsInfoTooltip
+                      title="Dynamic rotary acceleration"
+                      description="Rotate slowly for single-step precision (1% volume / single frame); spin rapidly for accelerated jumps (5–10%)."
+                    />
                   </span>
                   <SettingsSwitch
                     checked={rotaryAcceleration}
@@ -235,14 +320,15 @@ export function SettingsScreen({
                 <div className="pt-[8px] pb-[2px] flex items-center justify-between">
                   <span className="text-[#585858] dark:text-[#a1a1aa] flex items-center gap-[5px]">
                     <span>Full OLED stealth dark mode</span>
-                    <span className="text-[#666666] dark:text-[#71717a]">
-                      <InfoCircleIcon size={11} />
-                    </span>
+                    <SettingsInfoTooltip
+                      title="Full OLED stealth dark mode"
+                      description="Switches canvas and studio interface to deep matte black (#121214 / #18181b) matching the macropad."
+                    />
                   </span>
                   <SettingsSwitch
                     checked={darkMode}
                     title="Switches canvas and studio interface to deep matte black (#121214 / #18181b) matching the macropad."
-                    onChange={() => void handleAppSettingChange('darkMode', !darkMode)}
+                    onChange={handleToggleDarkMode}
                   />
                 </div>
                 <div className="pt-[8px] pb-[2px] flex items-center justify-between">
@@ -255,29 +341,196 @@ export function SettingsScreen({
                     onChange={() => void handleAppSettingChange('rgbDimOnScreenLock', !rgbDimOnScreenLock)}
                   />
                 </div>
-                <div className="pt-[8px] pb-[2px] flex items-center justify-between gap-[8px]">
-                  <span className="text-[#585858] dark:text-[#a1a1aa]">
-                    Idle RGB timeout
-                  </span>
-                  <div className="flex items-center gap-[4px]">
-                    {([0, 5, 10, 15] as const).map((mins) => {
-                      const active = rgbIdleTimeoutMinutes === mins;
-                      return (
-                        <button
-                          key={mins}
-                          type="button"
-                          onClick={() => void handleAppSettingChange('rgbIdleTimeoutMinutes', mins)}
-                          className={`px-[8px] h-[21px] rounded-full text-[10px] font-medium transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-[#111111] dark:bg-white text-white dark:text-black'
-                              : 'bg-white/80 dark:bg-[#27272a] text-[#555555] dark:text-neutral-300 hover:bg-[#0051ff] hover:text-white'
-                          }`}
-                        >
-                          {mins === 0 ? 'Off' : `${mins}m`}
-                        </button>
-                      );
-                    })}
+                <div className="pt-[8px] pb-[2px]">
+                  <div className="flex items-center justify-between gap-[8px]">
+                    <span className="text-[#585858] dark:text-[#a1a1aa] flex items-center gap-[5px]">
+                      <span>Auto-switch profile by active app</span>
+                      <SettingsInfoTooltip
+                        title="Auto-switch profile by active app"
+                        description="Automatically switches your Grid Macro 1 profile when you focus a matching app in the Windows desktop app."
+                      />
+                    </span>
+                    <SettingsSwitch
+                      checked={autoSwitchProfile}
+                      disabled={settingsCapabilities.autoSwitchProfile === false}
+                      title={
+                        settingsCapabilities.autoSwitchProfile === false
+                          ? 'Active window tracking is available in the Windows desktop app.'
+                          : 'Automatically switches your Grid Macro 1 profile when you focus a matching app.'
+                      }
+                      onChange={() => void handleAppSettingChange('autoSwitchProfile', !autoSwitchProfile)}
+                    />
                   </div>
+                  <AnimatePresence initial={false}>
+                    {autoSwitchProfile && (
+                      <motion.div
+                        key="app-profile-rules-drawer"
+                        initial={{ opacity: 0, height: 0, y: -4 }}
+                        animate={{ opacity: 1, height: 'auto', y: 0 }}
+                        exit={{ opacity: 0, height: 0, y: -4 }}
+                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        onAnimationStart={() => setRulesDrawerOverflowVisible(false)}
+                        onAnimationComplete={() => {
+                          if (autoSwitchProfile) setRulesDrawerOverflowVisible(true);
+                        }}
+                        className={rulesDrawerOverflowVisible ? 'overflow-visible' : 'overflow-hidden'}
+                      >
+                        <div className="mt-[8px] pt-[8px] pb-[4px] px-[2px] border-t border-[#e0e0e0] dark:border-neutral-800 space-y-[6px]">
+                      <div className="flex items-center justify-between gap-[6px] text-[9.5px] text-[#6b6b6b] dark:text-neutral-400">
+                        <span>Matches profile names automatically, plus custom rules below.</span>
+                        {lastDetectedAppName && (
+                          <button
+                            type="button"
+                            onClick={() => setNewRuleProcess(lastDetectedAppName)}
+                            className="px-2 py-0.5 rounded-full bg-white dark:bg-neutral-800 border border-[#d4d4d8] dark:border-neutral-700 text-[#333] dark:text-neutral-200 hover:border-black/40 cursor-pointer shrink-0"
+                            title={`Fill process with ${lastDetectedAppName}`}
+                          >
+                            Use {lastDetectedAppName}
+                          </button>
+                        )}
+                      </div>
+                      {appProfileRules.map((rule) => (
+                        <div
+                          key={rule.id}
+                          className="flex items-center justify-between gap-[6px] px-[8px] py-[5px] rounded-[10px] bg-white/80 dark:bg-neutral-900/80 border border-[#e0e0e0] dark:border-neutral-800 text-[10px]"
+                        >
+                          <div className="min-w-0 flex-1 truncate text-[#333] dark:text-neutral-200">
+                            <span className="font-medium">{rule.processPattern || '*'}</span>
+                            {rule.titlePattern ? <span className="text-[#777] dark:text-neutral-400"> ({rule.titlePattern})</span> : null}
+                            <span className="mx-[4px] text-[#888]">→</span>
+                            <span className="font-medium">{rule.targetProfileName}</span>
+                            {typeof rule.targetLayerIndex === 'number' && (
+                              <span className="text-[#0051ff] dark:text-blue-400 font-medium">
+                                {' '}· L{rule.targetLayerIndex + 1}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-[6px] shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleAppSettingChange(
+                                  'appProfileRules',
+                                  appProfileRules.map((r) =>
+                                    r.id === rule.id ? { ...r, enabled: !r.enabled } : r
+                                  )
+                                )
+                              }
+                              className={`px-1.5 py-0.5 rounded text-[9px] font-medium cursor-pointer ${
+                                rule.enabled
+                                  ? 'bg-[#e0edff] text-[#0051ff] dark:bg-blue-950/60 dark:text-blue-300'
+                                  : 'bg-[#eee] text-[#777] dark:bg-neutral-800 dark:text-neutral-500'
+                              }`}
+                            >
+                              {rule.enabled ? 'On' : 'Off'}
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Delete rule ${rule.processPattern || rule.titlePattern || rule.targetProfileName}`}
+                              onClick={() =>
+                                void handleAppSettingChange(
+                                  'appProfileRules',
+                                  appProfileRules.filter((r) => r.id !== rule.id)
+                                )
+                              }
+                              className="text-[#888] hover:text-red-600 cursor-pointer px-1"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                      <div className="flex flex-wrap items-center gap-[5px]">
+                        <AppRulePicker
+                          value={newRuleProcess}
+                          recentApps={recentApps}
+                          installedApplications={installedApplications}
+                          onOpen={() => {
+                            if (installedApplications.length === 0) {
+                              void loadInstalledApplications?.();
+                            }
+                          }}
+                          onChange={setNewRuleProcess}
+                        />
+                        <ProfileRuleDropdown
+                          value={effectiveRuleProfile}
+                          options={profileNames}
+                          onChange={(next) => {
+                            setNewRuleProfile(next);
+                            setNewRuleLayer('keep');
+                          }}
+                        />
+                        <ProfileRuleDropdown
+                          value={selectedLayerLabel}
+                          options={layerOptions.map((o) => o.label)}
+                          onChange={(label) => {
+                            const found = layerOptions.find((o) => o.label === label);
+                            setNewRuleLayer(found?.value ?? 'keep');
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddAppRule}
+                          disabled={(!newRuleProcess.trim() && !newRuleTitle.trim()) || !effectiveRuleProfile}
+                          className="h-[26px] px-[10px] rounded-[8px] bg-[#18181b] dark:bg-white text-white dark:text-black enabled:hover:bg-[#0051ff] enabled:hover:text-white dark:enabled:hover:bg-[#0051ff] dark:enabled:hover:text-white text-[10px] font-medium transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-default"
+                        >
+                          Add
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-[6px] pt-[4px] border-t border-[#e5e5e5] dark:border-neutral-800">
+                        <span className="text-[9.5px] text-[#6b6b6b] dark:text-neutral-400">
+                          When no app matches:
+                        </span>
+                        <div className="flex items-center gap-[5px]">
+                          <ProfileRuleDropdown
+                            ariaLabel="Fallback profile when no app matches"
+                            value={autoSwitchFallbackProfile || 'Keep current'}
+                            options={['Keep current', ...profileNames]}
+                            onChange={(next) => {
+                              const nextProfile = next === 'Keep current' ? '' : next;
+                              void handleAppSettingChange('autoSwitchFallbackProfile', nextProfile);
+                              if (!nextProfile) {
+                                void handleAppSettingChange('autoSwitchFallbackLayer', -1);
+                              }
+                            }}
+                          />
+                          {autoSwitchFallbackProfile && (
+                            <ProfileRuleDropdown
+                              ariaLabel="Fallback layer when no app matches"
+                              value={
+                                autoSwitchFallbackLayer >= 0
+                                  ? `Layer ${autoSwitchFallbackLayer + 1}`
+                                  : 'Any layer'
+                              }
+                              options={[
+                                'Any layer',
+                                ...Array.from(
+                                  {
+                                    length:
+                                      profileOptions.find((p) => p.name === autoSwitchFallbackProfile)
+                                        ?.layerCount ?? 4,
+                                  },
+                                  (_, idx) => `Layer ${idx + 1}`
+                                ),
+                              ]}
+                              onChange={(label) => {
+                                const parsed =
+                                  label === 'Any layer'
+                                    ? -1
+                                    : Number(label.replace('Layer ', '')) - 1;
+                                void handleAppSettingChange(
+                                  'autoSwitchFallbackLayer',
+                                  Number.isNaN(parsed) ? -1 : parsed
+                                );
+                              }}
+                            />
+                          )}
+                        </div>
+                      </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
             </div>

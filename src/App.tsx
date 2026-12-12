@@ -70,6 +70,7 @@ import {
   useKeyRecorder,
   useDragAndDrop,
   useHardwareTelemetry,
+  useAutoProfileSwitch,
 } from './hooks';
 import type {
   DeviceLayerStateEvent,
@@ -865,6 +866,21 @@ export default function App() {
     applyHardwareLayer,
     requestHardwareLayer,
     selectProfileInApp,
+    showToast,
+  });
+
+  const { lastDetectedWindow, recentApps } = useAutoProfileSwitch({
+    autoSwitchProfile: Boolean(appSettings.autoSwitchProfile),
+    appProfileRules: appSettings.appProfileRules ?? [],
+    autoSwitchFallbackProfile: appSettings.autoSwitchFallbackProfile ?? '',
+    autoSwitchFallbackLayer: appSettings.autoSwitchFallbackLayer ?? -1,
+    profiles,
+    activeProfileIndexRef,
+    activeLayerIndex,
+    deviceConnected: deviceStatus.state === 'connected',
+    selectProfileInApp,
+    requestHardwareProfile,
+    requestHardwareLayer,
     showToast,
   });
 
@@ -2259,8 +2275,16 @@ export default function App() {
           rotaryStepMultiplier={appSettings.rotaryStepMultiplier}
           rotaryAcceleration={appSettings.rotaryAcceleration}
           darkMode={appSettings.darkMode}
-          rgbIdleTimeoutMinutes={appSettings.rgbIdleTimeoutMinutes}
           rgbDimOnScreenLock={appSettings.rgbDimOnScreenLock}
+          autoSwitchProfile={appSettings.autoSwitchProfile}
+          appProfileRules={appSettings.appProfileRules}
+          autoSwitchFallbackProfile={appSettings.autoSwitchFallbackProfile}
+          autoSwitchFallbackLayer={appSettings.autoSwitchFallbackLayer}
+          profileOptions={profiles.map((p) => ({ name: p.name, layerCount: p.layers.length }))}
+          recentApps={recentApps}
+          installedApplications={installedApplications}
+          loadInstalledApplications={loadInstalledApplications}
+          lastDetectedAppName={lastDetectedWindow?.processName}
           firmwareAutoFlashPending={firmwareAutoFlashPending}
           handleAppSettingChange={handleAppSettingChange}
           handleToggleCheatSheet={handleToggleCheatSheet}

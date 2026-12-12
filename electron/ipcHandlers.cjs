@@ -222,14 +222,16 @@ function registerIpcHandlers({
     }
     if (key === 'appProfileRules') {
       if (!Array.isArray(value)) return { ok: false, error: 'Invalid rules array' };
+    } else if (key === 'autoSwitchFallbackProfile') {
+      if (typeof value !== 'string') return { ok: false, error: 'Invalid fallback profile' };
+    } else if (key === 'autoSwitchFallbackLayer') {
+      if (typeof value !== 'number' || value < -1 || value > 3) {
+        return { ok: false, error: 'Invalid fallback layer' };
+      }
     } else if (key === 'cheatSheetGlobalHotkey') {
       if (typeof value !== 'string' || !value.trim()) return { ok: false, error: 'Invalid hotkey string' };
     } else if (key === 'rotaryStepMultiplier') {
       if (typeof value !== 'number' || value < 1 || value > 5) return { ok: false, error: 'Invalid rotary multiplier' };
-    } else if (key === 'rgbIdleTimeoutMinutes') {
-      if (typeof value !== 'number' || ![0, 5, 10, 15].includes(Math.round(value))) {
-        return { ok: false, error: 'Invalid RGB idle timeout' };
-      }
     } else if (typeof value !== 'boolean') {
       return { ok: false, error: 'Invalid app setting' };
     }

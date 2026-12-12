@@ -7,6 +7,7 @@ import {
   type SupportLinkKey,
 } from '../appSettings';
 import type { LayerLedConfig } from '../components/LedSettingsPopover';
+import type { AppProfileMappingRule } from '../activeWindow';
 import type { QmkViaStatus } from '../qmkViaBridge';
 
 export interface UseSettingsAndFirmwareOptions {
@@ -32,7 +33,10 @@ export function useSettingsAndFirmware({
   const [firmwareCheckPending, setFirmwareCheckPending] = useState(false);
   const [firmwareAutoFlashPending, setFirmwareAutoFlashPending] = useState(false);
 
-  const handleAppSettingChange = async (key: AppSettingKey, value: boolean | string | number) => {
+  const handleAppSettingChange = async (
+    key: AppSettingKey,
+    value: boolean | string | number | AppProfileMappingRule[]
+  ) => {
     const tools = window.nodeStudioAppSettings ?? createAppSettingsTools(window);
     const result = await tools.set(key, value);
     if (!result.ok || !result.settings) {
@@ -57,6 +61,12 @@ export function useSettingsAndFirmware({
       showToast(`Global hotkey set to ${value}`);
     } else if (key === 'rotaryStepMultiplier') {
       showToast(`Rotary multiplier set to ${value}×`);
+    } else if (key === 'autoSwitchProfile') {
+      showToast(
+        value
+          ? 'Per-app auto-profile switching enabled'
+          : 'Per-app auto-profile switching disabled'
+      );
     }
   };
 

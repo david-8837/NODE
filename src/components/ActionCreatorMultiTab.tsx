@@ -1,7 +1,12 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Search, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { openSupportLink } from '../appSettings';
+import {
+  computeRecommendedTappingTerm,
+  TAPPING_TERM_PRESETS,
+  type CalibrationSample,
+} from '../multiActionCalibration';
 import type { MultiGestureKey } from '../actionExecution';
 import type { BasicSection } from './ActionLibrarySidebar';
 
@@ -34,6 +39,32 @@ export function ActionCreatorMultiTab({
   setTappingTermMs,
   showToast,
 }: ActionCreatorMultiTabProps) {
+  const [calibrationOpen, setCalibrationOpen] = useState(false);
+  const [samples, setSamples] = useState<CalibrationSample[]>([]);
+  const [isPressingPad, setIsPressingPad] = useState(false);
+  const pressStartRef = useRef<number | null>(null);
+  const lastReleaseRef = useRef<number | null>(null);
+
+  const calibrationSummary = computeRecommendedTappingTerm(samples);
+
+  const handlePadDown = () => {
+    const now = performance.now();
+    pressStartRef.current = now;
+    setIsPressingPad(true);
+  };
+
+  const handlePadUp = () => {
+    if (pressStartRef.current === null) return;
+    const now = performance.now();
+    const pressDurationMs = Math.max(10, Math.round(now - pressStartRef.current));
+    const gapFromPreviousMs =
+      lastReleaseRef.current !== null ? Math.round(pressStartRef.current - lastReleaseRef.current) : undefined;
+    pressStartRef.current = null;
+    lastReleaseRef.current = now;
+    setIsPressingPad(false);
+    setSamples((prev) => [...prev.slice(-5), { pressDurationMs, gapFromPreviousMs }]);
+  };
+
   return (
         <div className="flex-1 flex flex-col">
           {/* 4 Gesture Assignment Rows */}
@@ -219,24 +250,131 @@ export function ActionCreatorMultiTab({
           </div>
 
           {/* Tapping Term (ms) Input Pill */}
-          <div className="h-[44px] rounded-full border border-[#dedede] bg-transparent pl-[14px] pr-[12px] flex items-center justify-between mb-[16px] shrink-0">
+          <div className="h-[44px] rounded-full border border-[#dedede] bg-transparent pl-[14px] pr-[12px] flex items-center justify-between mb-[10px] shrink-0">
             <span className="text-[11px] text-[#555555] font-normal">
               Tapping term
             </span>
-            <div className="h-[25px] rounded-full bg-white px-[11px] flex items-center gap-[4px] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-              <input
-                type="text"
-                inputMode="numeric"
-                placeholder="200"
-                value={tappingTermMs}
-                onChange={(e) =>
-                  setTappingTermMs(e.target.value.replace(/[^0-9]/g, ''))
-                }
-                className="w-[36px] bg-transparent text-right text-[10.5px] text-[#444444] font-medium focus:outline-none"
-              />
-              <span className="text-[10px] text-[#777777]">ms</span>
+            <div className="flex items-center gap-[6px]">
+              <button
+                type="button"
+                onClick={() => setCalibrationOpen((open) => !open)}
+                className={`h-[25px] px-[10px] rounded-full text-[10px] font-medium transition-colors cursor-pointer ${
+                  calibrationOpen
+                    ? 'bg-[#0051ff] text-white'
+                    : 'bg-white text-[#555555] hover:text-black shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
+                }`}
+              >
+                {calibrationOpen ? 'Hide tester' : 'Calibrate'}
+              </button>
+              <div className="h-[25px] rounded-full bg-white px-[11px] flex items-center gap-[4px] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="200"
+                  value={tappingTermMs}
+                  onChange={(e) =>
+                    setTappingTermMs(e.target.value.replace(/[^0-9]/g, ''))
+                  }
+                  className="w-[36px] bg-transparent text-right text-[10.5px] text-[#444444] font-medium focus:outline-none"
+                />
+                <span className="text-[10px] text-[#777777]">ms</span>
+              </div>
             </div>
           </div>
+
+          <AnimatePresence initial={false}>
+            {calibrationOpen && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.16 }}
+                className="overflow-hidden mb-[12px] shrink-0"
+              >
+                <div className="rounded-[16px] border border-[#dcdcdc] bg-white/80 p-[12px] flex flex-col gap-[8px]">
+                  <div className="flex items-center justify-between gap-[6px]">
+                    <span className="text-[10.5px] font-semibold text-[#444444]">
+                      Timing calibration
+                    </span>
+                    <div className="flex items-center gap-[4px]">
+                      {TAPPING_TERM_PRESETS.map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => {
+                            setTappingTermMs(String(preset.ms));
+                            showToast(`Tapping term set to ${preset.ms} ms (${preset.label})`);
+                          }}
+                          className={`h-[22px] px-[8px] rounded-full text-[9.5px] font-medium transition-colors cursor-pointer ${
+                            tappingTermMs === String(preset.ms)
+                              ? 'bg-[#0051ff] text-white'
+                              : 'bg-[#f0f0f0] text-[#555555] hover:bg-[#e5e5e5]'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onPointerDown={handlePadDown}
+                    onPointerUp={handlePadUp}
+                    onPointerCancel={() => {
+                      pressStartRef.current = null;
+                      setIsPressingPad(false);
+                    }}
+                    className={`w-full h-[46px] rounded-[12px] border text-[11px] font-medium transition-all select-none cursor-pointer ${
+                      isPressingPad
+                        ? 'bg-[#0051ff] border-[#0051ff] text-white scale-[0.99]'
+                        : 'bg-[#f4f4f5] border-[#dfdfdf] text-[#444444] hover:bg-[#ebebed]'
+                    }`}
+                  >
+                    {isPressingPad
+                      ? 'Release…'
+                      : 'Tap or double-tap here at your natural speed'}
+                  </button>
+
+                  {samples.length > 0 && (
+                    <div className="flex items-center justify-between gap-[8px] text-[10px] text-[#555555]">
+                      <span className="truncate">
+                        {calibrationSummary.maxTapDurationMs !== null
+                          ? `Tap ${calibrationSummary.maxTapDurationMs}ms`
+                          : ''}
+                        {calibrationSummary.maxDoubleTapGapMs !== null
+                          ? ` · Gap ${calibrationSummary.maxDoubleTapGapMs}ms`
+                          : ''}
+                        {` → Suggested ${calibrationSummary.recommendedMs}ms`}
+                      </span>
+                      <div className="flex items-center gap-[6px] shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSamples([]);
+                            lastReleaseRef.current = null;
+                          }}
+                          className="text-[10px] text-[#777777] hover:text-black cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTappingTermMs(String(calibrationSummary.recommendedMs));
+                            showToast(`Applied ${calibrationSummary.recommendedMs} ms tapping term`);
+                          }}
+                          className="h-[22px] px-[9px] rounded-full bg-[#0051ff] text-white text-[10px] font-medium hover:bg-[#0044d6] cursor-pointer"
+                        >
+                          Apply {calibrationSummary.recommendedMs}ms
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Dashed Hint Box */}
           <div className="flex-1 min-h-[140px] rounded-[20px] border border-dashed border-[#cfcfcf] px-[24px] py-[18px] flex flex-col justify-center">

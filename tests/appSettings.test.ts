@@ -244,19 +244,11 @@ describe('Settings persistence and native capabilities', () => {
     };
     const tools = createAppSettingsTools(host);
     expect(tools.read().rgbDimOnScreenLock).toBe(true);
-    expect(tools.read().rgbIdleTimeoutMinutes).toBe(0);
 
     host.localStorage.setItem(APP_SETTINGS_STORAGE_KEY, JSON.stringify({
-      rgbIdleTimeoutMinutes: 10,
       rgbDimOnScreenLock: false,
     }));
-    expect(tools.read().rgbIdleTimeoutMinutes).toBe(10);
     expect(tools.read().rgbDimOnScreenLock).toBe(false);
-
-    host.localStorage.setItem(APP_SETTINGS_STORAGE_KEY, JSON.stringify({
-      rgbIdleTimeoutMinutes: 99,
-    }));
-    expect(tools.read().rgbIdleTimeoutMinutes).toBe(0);
 
     const flashRes = await tools.autoFlashFirmware?.({
       firmwareUrl: 'https://github.com/david-8837/NODE/releases/download/v1.1.15/grid_macro_1_via.uf2',

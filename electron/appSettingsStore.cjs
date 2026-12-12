@@ -8,12 +8,13 @@ const DEFAULT_APP_SETTINGS = Object.freeze({
   allowDeviceNotifications: false,
   autoSwitchProfile: false,
   appProfileRules: [],
+  autoSwitchFallbackProfile: '',
+  autoSwitchFallbackLayer: -1,
   cheatSheetGlobalHotkeyEnabled: true,
   cheatSheetGlobalHotkey: 'Ctrl+Alt+M',
   rotaryStepMultiplier: 1,
   rotaryAcceleration: true,
   darkMode: false,
-  rgbIdleTimeoutMinutes: 0,
   rgbDimOnScreenLock: true,
 });
 
@@ -42,12 +43,6 @@ function createAppSettingsStore({ app, dialog, shell }) {
         ]) {
           if (typeof stored[key] === 'boolean') settings[key] = stored[key];
         }
-        if (
-          typeof stored.rgbIdleTimeoutMinutes === 'number' &&
-          [0, 5, 10, 15].includes(Math.round(stored.rgbIdleTimeoutMinutes))
-        ) {
-          settings.rgbIdleTimeoutMinutes = Math.round(stored.rgbIdleTimeoutMinutes);
-        }
         if (typeof stored.cheatSheetGlobalHotkey === 'string' && stored.cheatSheetGlobalHotkey.trim()) {
           settings.cheatSheetGlobalHotkey = stored.cheatSheetGlobalHotkey.trim();
         }
@@ -60,6 +55,16 @@ function createAppSettingsStore({ app, dialog, shell }) {
         }
         if (Array.isArray(stored.appProfileRules)) {
           settings.appProfileRules = stored.appProfileRules;
+        }
+        if (typeof stored.autoSwitchFallbackProfile === 'string') {
+          settings.autoSwitchFallbackProfile = stored.autoSwitchFallbackProfile;
+        }
+        if (
+          typeof stored.autoSwitchFallbackLayer === 'number' &&
+          stored.autoSwitchFallbackLayer >= -1 &&
+          stored.autoSwitchFallbackLayer <= 3
+        ) {
+          settings.autoSwitchFallbackLayer = Math.round(stored.autoSwitchFallbackLayer);
         }
       }
     } catch {}

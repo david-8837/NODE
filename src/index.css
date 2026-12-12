@@ -40,11 +40,55 @@ body::-webkit-scrollbar {
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
+  html {
+    background-color: #efefef;
+  }
+
+  html.dark {
+    background-color: #121214;
+  }
+
   body.dark,
   html.dark body {
     background-color: #121214;
     color: #f4f4f5;
   }
+}
+
+html.ink-bleeding,
+html.ink-bleeding body,
+html.ink-bleeding .settings-screen {
+  transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+@keyframes node-ink-bleed-hold {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+html.ink-bleeding::view-transition-new(root) {
+  mask-image: url(#node-ink-bleed-mask);
+  -webkit-mask-image: url(#node-ink-bleed-mask);
+  mask-mode: luminance;
+  animation: node-ink-bleed-hold 1.15s linear both;
 }
 
 button:focus-visible,
@@ -108,7 +152,7 @@ button:disabled:focus-visible {
   color: #e4e4e7;
 }
 
-.dark .settings-screen [class~="bg-white"] {
+.dark .settings-screen [class~="bg-white"]:not([data-switch-thumb="true"]) {
   background-color: #27272a;
 }
 .dark .settings-screen button[data-settings-hover="blue"]:hover:not(:disabled) {
@@ -358,9 +402,9 @@ button:disabled:focus-visible {
 
 /* Tooltips */
 .dark div[class*="bg-[#ececec] rounded-[16px]"] {
-  background-color: #18181b !important;
+  background-color: #2a2a2e !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25) !important;
 }
 .dark div[class*="bg-[#ececec] rounded-[16px]"] div,
 .dark div[class*="bg-[#ececec] rounded-[16px]"] p,

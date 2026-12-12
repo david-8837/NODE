@@ -11,14 +11,16 @@ export interface ActiveWindowInfo {
 export interface MatchedProfileResult<T = unknown> {
   profileIndex: number;
   profile: T;
+  targetLayerIndex?: number;
   matchType: 'process' | 'title' | 'keyword' | 'custom_rule';
 }
 
 export interface AppProfileMappingRule {
   id: string;
-  processPattern: string; // e.g. "code.exe" or "blender"
+  processPattern: string; // e.g. "code.exe" or "Visual Studio Code"
   titlePattern?: string;  // optional title substring filter
   targetProfileName: string;
+  targetLayerIndex?: number; // optional 0-based layer index to activate
   enabled: boolean;
 }
 
@@ -62,7 +64,10 @@ export function matchProfileForApplication<T extends NamedProfile>(
       const ruleTitle = (rule.titlePattern || '').toLowerCase().trim();
       if (!ruleProc && !ruleTitle) continue;
 
-      const procMatches = !ruleProc || proc.includes(ruleProc);
+      const procMatches =
+        !ruleProc ||
+        proc.includes(ruleProc) ||
+        (!ruleProc.endsWith('.exe') && title.includes(ruleProc));
       const titleMatches = !ruleTitle || title.includes(ruleTitle);
 
       if (procMatches && titleMatches) {
@@ -74,6 +79,9 @@ export function matchProfileForApplication<T extends NamedProfile>(
           return {
             profileIndex: targetIdx,
             profile: profiles[targetIdx],
+            ...(typeof rule.targetLayerIndex === 'number'
+              ? { targetLayerIndex: rule.targetLayerIndex }
+              : {}),
             matchType: 'custom_rule',
           };
         }
