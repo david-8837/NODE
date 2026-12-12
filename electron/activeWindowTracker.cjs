@@ -21,7 +21,7 @@ function initWin32Apis(loadKoffi = () => require('koffi')) {
     const GetWindowTextW = user32.func('int GetWindowTextW(uintptr_t hwnd, _Out_ uint16_t *str, int maxCount)');
     const GetWindowThreadProcessId = user32.func('uint32_t GetWindowThreadProcessId(uintptr_t hwnd, _Out_ uint32_t *pid)');
     const OpenProcess = kernel32.func('uintptr_t OpenProcess(uint32_t dwDesiredAccess, int bInheritHandle, uint32_t dwProcessId)');
-    const QueryFullProcessImageNameW = kernel32.func('int QueryFullProcessImageNameW(uintptr_t hProcess, uint32_t dwFlags, _Out_ uint16_t *lpExeName, _InOut_ uint32_t *lpdwSize)');
+    const QueryFullProcessImageNameW = kernel32.func('int QueryFullProcessImageNameW(uintptr_t hProcess, uint32_t dwFlags, _Out_ uint16_t *lpExeName, _Inout_ uint32_t *lpdwSize)');
     const CloseHandle = kernel32.func('int CloseHandle(uintptr_t hObject)');
 
     win32Apis = {
