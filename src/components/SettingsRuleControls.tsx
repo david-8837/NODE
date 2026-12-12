@@ -91,6 +91,19 @@ export function AppRulePicker({
   );
   const filteredInstalled = installedApplications
     .filter((app) => !normalizedQuery || app.name.toLowerCase().includes(normalizedQuery))
+    .sort((left, right) => {
+      if (!normalizedQuery) return 0;
+      const a = left.name.toLowerCase();
+      const b = right.name.toLowerCase();
+      const rank = (name: string) => {
+        if (name === normalizedQuery) return 0;
+        if (name.startsWith(normalizedQuery)) return 1;
+        if (name.includes(` ${normalizedQuery}`)) return 2;
+        return 3;
+      };
+      const diff = rank(a) - rank(b);
+      return diff !== 0 ? diff : a.localeCompare(b);
+    })
     .slice(0, 30);
 
   return (
@@ -150,7 +163,7 @@ export function AppRulePicker({
               placeholder="Search or type app name…"
               className="w-full h-[26px] px-[8px] mb-[6px] rounded-[7px] bg-[#f4f4f5] dark:bg-neutral-900 border border-[#e4e4e7] dark:border-neutral-700 focus:border-[#0051ff] text-[10px] text-[#333] dark:text-neutral-100 focus:outline-none focus-visible:!outline-none"
             />
-            <div className="max-h-[165px] overflow-y-auto space-y-[2px]">
+            <div className="quiet-menu-scroll max-h-[165px] overflow-y-auto pr-[4px] space-y-[2px]">
               {filteredRecent.length > 0 && (
                 <>
                   <div className="px-[6px] py-[2px] text-[9px] font-semibold uppercase tracking-wide text-[#888]">
@@ -279,7 +292,7 @@ export function ProfileRuleDropdown({
             exit={{ opacity: 0, y: 6, scale: 0.96 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             style={{ transformOrigin: 'bottom center' }}
-            className="absolute right-0 bottom-[30px] min-w-[140px] max-h-[160px] overflow-y-auto rounded-[12px] bg-white dark:bg-[#1e1e22] border border-[#d4d4d8] dark:border-neutral-700 shadow-[0_8px_22px_rgba(0,0,0,0.14)] p-[4px] z-50"
+            className="quiet-menu-scroll absolute right-0 bottom-[30px] min-w-[140px] max-h-[160px] overflow-y-auto rounded-[12px] bg-white dark:bg-[#1e1e22] border border-[#d4d4d8] dark:border-neutral-700 shadow-[0_8px_22px_rgba(0,0,0,0.14)] p-[4px] z-50"
           >
             {options.map((name) => {
               const selected = name === value;

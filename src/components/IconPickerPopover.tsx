@@ -75,7 +75,7 @@ export function IconPickerPopover({
                 onClick={() => void handleIconPickerTabChange(t)}
                 className={`flex-1 h-full text-[10.5px] font-medium transition-colors cursor-pointer ${
                   iconPickerTab === t
-                    ? 'bg-[#000000] text-white rounded-full'
+                    ? 'bg-[#000000] dark:bg-[#0051ff] text-white rounded-full'
                     : 'text-[#555555] hover:text-black'
                 }`}
               >

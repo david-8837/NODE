@@ -190,8 +190,8 @@ describe('QMK/VIA keycode translation', () => {
     [{ t: 'layer', op: 'hold', n: 1 }, 0x5221],
     // Layer Cycle previously returned null and was silently dropped before ever
     // reaching the device. It now maps to a firmware-handled custom keycode.
-    [{ t: 'layer', op: 'next' }, 0x7e44],
-    [{ t: 'layer', op: 'next', n: 0 }, 0x7e44],
+    [{ t: 'layer', op: 'next' }, 0x7e84],
+    [{ t: 'layer', op: 'next', n: 0 }, 0x7e84],
   ])('translates supported action %j to VIA keycode %j', (action, expected) => {
     expect(actionToViaKeycode(action)).toBe(expected);
   });
@@ -367,9 +367,9 @@ describe('QMK/VIA WebHID bridge', () => {
       .toEqual(new Uint8Array([0x03, 0x16]));
     expect(writes.find((report) => report[1] === 0 && report[2] === 0 && report[3] === 1)?.slice(4, 6))
       .toEqual(new Uint8Array([0x52, 0x21]));
-    // R1C3 = Layer Cycle -> MP_LAYER_CYCLE (0x7E44) written big-endian to the device.
+    // R1C3 = Layer Cycle -> MP_LAYER_CYCLE (0x7E84) written big-endian to the device.
     expect(writes.find((report) => report[1] === 0 && report[2] === 0 && report[3] === 2)?.slice(4, 6))
-      .toEqual(new Uint8Array([0x7e, 0x44]));
+      .toEqual(new Uint8Array([0x7e, 0x84]));
     expect(writes.find((report) => report[1] === 0 && report[2] === 3 && report[3] === 0)?.slice(4, 6))
       .toEqual(new Uint8Array([0x00, 0x28]));
 
@@ -550,8 +550,8 @@ describe('QMK/VIA WebHID bridge', () => {
       activeProfileSlot: 1,
       rgbConfig: {
         enabled: true,
-        layerModes: [1, 2, 3, 0],
-        layerSpeeds: [40, 75, 25, 50],
+        layerModes: [1, 2, 3, 0, 1, 1],
+        layerSpeeds: [40, 75, 25, 50, 50, 50],
       },
     });
 
@@ -619,9 +619,9 @@ describe('QMK/VIA WebHID bridge', () => {
     await bridge.connect();
     const before = hid.device.reports.length;
 
-    for (const layer of [-1, 4, 99, 1.5, Number.NaN]) {
+    for (const layer of [-1, 6, 99, 1.5, Number.NaN]) {
       await expect(bridge.request({ cmd: 'select_layer', layer }))
-        .resolves.toMatchObject({ ok: false, error: 'Layer must be between 0 and 3' });
+        .resolves.toMatchObject({ ok: false, error: 'Layer must be between 0 and 5' });
     }
     expect(hid.device.reports.length).toBe(before);
     expect(hid.device.layerSwitchCount).toBe(0);
@@ -756,8 +756,8 @@ describe('QMK/VIA WebHID bridge', () => {
       type: 'rgb_state',
       rgbConfig: expect.objectContaining({
         enabled: false,
-        layerModes: [1, 1, 2, 3],
-        layerSpeeds: [50, 30, 50, 50],
+        layerModes: [1, 1, 2, 3, 0, 0],
+        layerSpeeds: [50, 30, 50, 50, 50, 50],
       }),
     });
     await expect(bridge.getStatus()).resolves.toMatchObject({

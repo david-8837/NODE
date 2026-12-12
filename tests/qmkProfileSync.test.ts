@@ -203,7 +203,7 @@ describe('QMK profile-to-VIA configuration', () => {
     expect(config.layers[0]?.keys?.r1c2).toEqual({ t: 'layer_tap', layer: 1, key: 'ESCAPE' });
     expect(actionToViaKeycode(config.layers[0]?.keys?.r1c2)).toBe(0x4129);
     expect(config.layers[0]?.keys?.r1c3).toEqual({ t: 'profile', n: 2 });
-    expect(actionToViaKeycode(config.layers[0]?.keys?.r1c3)).toBe(0x7e42);
+    expect(actionToViaKeycode(config.layers[0]?.keys?.r1c3)).toBe(0x7e82);
   });
 
   describe('Hardware Keymap Decoding & Round-tripping', () => {
@@ -216,8 +216,8 @@ describe('QMK profile-to-VIA configuration', () => {
       expect(decodeViaKeycode(0x5201)).toEqual({ label: 'L2', binding: 'Layer 2', actionType: 'Basic input' });
       // MO(1) = 0x5221 (Temp Layer 2)
       expect(decodeViaKeycode(0x5221)).toEqual({ label: 'TL2', binding: 'Temp Layer 2', actionType: 'Basic input' });
-      // Layer Cycle = 0x7e44
-      expect(decodeViaKeycode(0x7e44)).toEqual({ label: 'Cycle', binding: 'Layer Cycle', actionType: 'Layer Cycle' });
+      // Layer Cycle = 0x7e84
+      expect(decodeViaKeycode(0x7e84)).toEqual({ label: 'Cycle', binding: 'Layer Cycle', actionType: 'Layer Cycle' });
     });
 
     it('decodes media keys', () => {

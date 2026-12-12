@@ -145,7 +145,7 @@ export function PresetDetailPreview({
                       >
                         <span
                           data-preview-action-number={index + 1}
-                          className={`mt-[1px] w-[21px] h-[21px] shrink-0 rounded-full bg-white text-[9px] font-medium flex items-center justify-center transition-all duration-150 ${
+                          className={`mt-[1px] w-[21px] h-[21px] shrink-0 rounded-full bg-white dark:bg-[#27272a] text-[9px] font-medium dark:text-zinc-100 flex items-center justify-center transition-all duration-150 ${
                             isHovered
                               ? 'text-[#0051ff] ring-1 ring-[#0051ff] shadow-[0_0_9px_rgba(0,81,255,0.65)]'
                               : 'text-[#444] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
@@ -172,7 +172,7 @@ export function PresetDetailPreview({
                 </div>
               </section>
 
-              <div className="mt-[34px] h-px bg-black/[0.09]" />
+              <div className="mt-[34px] h-px bg-black/[0.09] dark:bg-white/10" />
 
               <section className="pt-[24px] grid grid-cols-1 lg:grid-cols-[214px_minmax(0,1fr)] gap-x-[48px] gap-y-[24px]">
                 <div className="flex flex-col items-center lg:-translate-x-5">
@@ -239,7 +239,7 @@ export function PresetDetailPreview({
                       >
                         <span
                           data-preview-dial-action-number={actionNumber}
-                          className={`mt-[1px] w-[21px] h-[21px] shrink-0 rounded-full bg-white text-[9px] font-medium flex items-center justify-center transition-all duration-150 ${
+                          className={`mt-[1px] w-[21px] h-[21px] shrink-0 rounded-full bg-white dark:bg-[#27272a] text-[9px] font-medium dark:text-zinc-100 flex items-center justify-center transition-all duration-150 ${
                             isHovered
                               ? 'text-[#0051ff] ring-1 ring-[#0051ff] shadow-[0_0_9px_rgba(0,81,255,0.65)]'
                               : 'text-[#444] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'

@@ -18,16 +18,18 @@ function directoryEntry(name: string) {
 }
 
 describe('installed Windows application discovery', () => {
-  it('searches user and shared Start Menu/Desktop locations', () => {
+  it('searches user and shared Start Menu/Desktop locations including OneDrive Desktop', () => {
     expect(getWindowsApplicationRoots({
       APPDATA: 'C:\\Users\\tester\\AppData\\Roaming',
       PROGRAMDATA: 'C:\\ProgramData',
       USERPROFILE: 'C:\\Users\\tester',
+      OneDrive: 'C:\\Users\\tester\\OneDrive',
       PUBLIC: 'C:\\Users\\Public',
     })).toEqual([
       'C:\\Users\\tester\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs',
       'C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs',
       'C:\\Users\\tester\\Desktop',
+      'C:\\Users\\tester\\OneDrive\\Desktop',
       'C:\\Users\\Public\\Desktop',
     ]);
   });

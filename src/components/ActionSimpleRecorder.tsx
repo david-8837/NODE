@@ -27,8 +27,8 @@ function ActionTokenPills({
           <span
             className={`h-[25px] min-w-[25px] px-[9px] rounded-full text-[10.5px] font-medium flex items-center justify-center border ${
               tok.kind === 'modifier'
-                ? 'bg-[#dcfce7] border-[#45a11c] text-[#2d6a18]'
-                : 'bg-[#e9d5ff] border-[#9333ea] text-[#7e22ce]'
+                ? 'action-token-modifier bg-[#dcfce7] border-[#45a11c] text-[#2d6a18]'
+                : 'action-token-special bg-[#e9d5ff] border-[#9333ea] text-[#7e22ce]'
             }`}
           >
             {tok.label}
@@ -57,7 +57,7 @@ export function ActionSimpleRecorder({
             }
             setActionRecordingStatus('recording');
           }}
-          className="w-full min-h-[48px] rounded-[14px] bg-[#e2e2e2] hover:bg-[#dcdcdc] px-[14px] py-[12px] flex items-center justify-center text-[11px] text-[#555555] mb-[12px] transition-colors cursor-pointer shrink-0"
+          className="action-recorder-trigger w-full min-h-[48px] rounded-[14px] bg-[#e2e2e2] hover:bg-[#dcdcdc] px-[14px] py-[12px] flex items-center justify-center text-[11px] text-[#555555] mb-[12px] transition-colors cursor-pointer shrink-0"
         >
           Click here to start creating an action
         </button>
@@ -109,7 +109,7 @@ export function ActionSimpleRecorder({
             setActionRecordingStatus('recording');
           }}
           title="Click to edit key sequence"
-          className="w-full min-h-[48px] rounded-[14px] bg-[#e2e2e2] hover:bg-[#dcdcdc] px-[12px] py-[10px] mb-[12px] flex flex-wrap items-center gap-[6px] shrink-0 transition-colors cursor-pointer"
+          className="action-recorder-trigger w-full min-h-[48px] rounded-[14px] bg-[#e2e2e2] hover:bg-[#dcdcdc] px-[12px] py-[10px] mb-[12px] flex flex-wrap items-center gap-[6px] shrink-0 transition-colors cursor-pointer"
         >
           <ActionTokenPills tokens={actionTokens} />
         </div>

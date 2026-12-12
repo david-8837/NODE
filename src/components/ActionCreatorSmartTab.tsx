@@ -75,7 +75,7 @@ export function ActionCreatorSmartTab({
                   }}
                   className={`h-[26px] rounded-full text-[10.5px] font-medium border-[1.5px] transition-all cursor-pointer ${
                     isSubActive
-                      ? 'bg-[#000000] text-white border-[#000000] hover:border-[#0051ff]'
+                      ? 'bg-[#000000] dark:bg-[#3f3f46] text-white border-[#000000] dark:border-[#3f3f46] hover:border-[#0051ff]'
                       : 'bg-white text-[#444444] border-transparent hover:border-[#0051ff] hover:text-[#0051ff]'
                   }`}
                 >

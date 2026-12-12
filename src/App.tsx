@@ -507,18 +507,16 @@ export default function App() {
     typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : APP_VERSION_FALLBACK
   );
   const [activePressedSlot, setActivePressedSlot] = useState<string | null>(null);
-  const [layerLedConfigs, setLayerLedConfigs] = useState<
-    [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig]
-  >(() => {
+  const [layerLedConfigs, setLayerLedConfigs] = useState<LayerLedConfig[]>(() => {
     try {
       const raw = window.localStorage.getItem('node-studio.layer-led.v1');
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length === 4) {
-          return parsed.map((item, idx) => ({
-            ...DEFAULT_LAYER_LED_CONFIGS[idx],
-            ...(item && typeof item === 'object' ? item : {}),
-          })) as [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig];
+        if (Array.isArray(parsed) && (parsed.length === 4 || parsed.length === 6)) {
+          return DEFAULT_LAYER_LED_CONFIGS.map((def, idx) => ({
+            ...def,
+            ...(parsed[idx] && typeof parsed[idx] === 'object' ? parsed[idx] : {}),
+          }));
         }
       }
     } catch {

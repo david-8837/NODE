@@ -142,4 +142,3 @@ test.describe('Settings Auto-Switch, Ink-Bleed Theme & Calibration E2E', () => {
     await applyBtn.click();
   });
 });
-

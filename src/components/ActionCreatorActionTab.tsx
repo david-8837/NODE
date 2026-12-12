@@ -113,7 +113,7 @@ export function ActionCreatorActionTab({
                                 damping: 32,
                               }
                         }
-                        className={`h-[44px] rounded-full border border-[#dfdfdf] bg-[#ebebeb]/70 px-[9px] flex items-center gap-[6px] relative ${
+                        className={`action-advance-step h-[44px] rounded-full border border-[#dfdfdf] bg-[#ebebeb]/70 px-[9px] flex items-center gap-[6px] relative ${
                           isBeingDragged
                             ? 'z-40 shadow-[0_10px_24px_rgba(0,0,0,0.12)] bg-[#efefef]'
                             : 'z-10'
@@ -136,7 +136,7 @@ export function ActionCreatorActionTab({
                             });
                           }}
                           title="Hold and drag to move"
-                          className="w-[25px] h-[25px] rounded-full bg-white hover:bg-neutral-50 flex items-center justify-center text-[#444444] shadow-[0_1px_2px_rgba(0,0,0,0.03)] shrink-0 cursor-grab active:cursor-grabbing"
+                          className="action-advance-drag-handle w-[25px] h-[25px] rounded-full bg-white hover:bg-neutral-50 flex items-center justify-center text-[#444444] shadow-[0_1px_2px_rgba(0,0,0,0.03)] shrink-0 cursor-grab active:cursor-grabbing"
                         >
                           <svg
                             width="7"
@@ -157,6 +157,7 @@ export function ActionCreatorActionTab({
                         <div className="flex-1 relative min-w-0">
                           <button
                             type="button"
+                            aria-expanded={isDropdownOpen}
                             onClick={() => {
                               if (isDropdownOpen) {
                                 setActiveAdvanceStepDropdown(null);
@@ -165,7 +166,7 @@ export function ActionCreatorActionTab({
                                 setGestureKeySearch('');
                               }
                             }}
-                            className={`w-full h-[25px] rounded-full bg-white px-[11px] flex items-center justify-between text-[10.5px] text-[#555555] shadow-[0_1px_2px_rgba(0,0,0,0.03)] border transition-colors cursor-pointer ${
+                            className={`action-advance-assign-key w-full h-[25px] rounded-full bg-white px-[11px] flex items-center justify-between text-[10.5px] text-[#555555] shadow-[0_1px_2px_rgba(0,0,0,0.03)] border transition-colors cursor-pointer ${
                               isDropdownOpen
                                 ? 'border-[#0051ff]'
                                 : 'border-transparent hover:border-[#0051ff]'
@@ -664,7 +665,7 @@ export function ActionCreatorActionTab({
                     },
                   ])
                 }
-                className="mx-auto mt-[10px] h-[28px] px-[14px] rounded-full bg-[#e2e2e2] hover:bg-[#d8d8d8] text-[10.5px] font-medium text-[#444444] flex items-center gap-[5px] transition-colors cursor-pointer"
+                className="action-advance-add-step mx-auto mt-[10px] h-[28px] px-[14px] rounded-full bg-[#e2e2e2] hover:bg-[#d8d8d8] text-[10.5px] font-medium text-[#444444] flex items-center gap-[5px] transition-colors cursor-pointer"
               >
                 <span>+</span>
                 <span>Key-input</span>

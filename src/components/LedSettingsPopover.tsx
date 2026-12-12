@@ -10,16 +10,13 @@ export type LayerLedConfig = {
   colorHex: string;
 };
 
-export const DEFAULT_LAYER_LED_CONFIGS: [
-  LayerLedConfig,
-  LayerLedConfig,
-  LayerLedConfig,
-  LayerLedConfig,
-] = [
+export const DEFAULT_LAYER_LED_CONFIGS: LayerLedConfig[] = [
   { preset: 'Solid', light: 100, speed: 50, hue: 221, colorHex: '#0051FF' },
   { preset: 'Solid', light: 100, speed: 50, hue: 160, colorHex: '#10B981' },
   { preset: 'Solid', light: 100, speed: 50, hue: 38, colorHex: '#F59E0B' },
   { preset: 'Solid', light: 100, speed: 50, hue: 347, colorHex: '#E11D48' },
+  { preset: 'Solid', light: 100, speed: 50, hue: 258, colorHex: '#8B5CF6' },
+  { preset: 'Solid', light: 100, speed: 50, hue: 187, colorHex: '#06B6D4' },
 ];
 
 function hueToHex(h: number): string {
@@ -66,16 +63,16 @@ function hueToHex(h: number): string {
 
 export interface LedSettingsPopoverProps {
   open: boolean;
-  layerLedConfigs: [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig];
+  layerLedConfigs: LayerLedConfig[];
   setLayerLedConfigs: React.Dispatch<
-    React.SetStateAction<[LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig]>
+    React.SetStateAction<LayerLedConfig[]>
   >;
   ledEditingLayerIdx: number;
   setLedEditingLayerIdx: (idx: number) => void;
   currentProfileLayerCount: number;
   requestHardwareLayer: (lIdx: number) => Promise<boolean>;
   syncRgbConfigsToDevice: (
-    configs: [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig],
+    configs: LayerLedConfig[],
     writeToDevice: boolean
   ) => void;
   showToast: (msg: string) => void;
@@ -178,12 +175,7 @@ export function LedSettingsPopover({
                     key={presetName}
                     onClick={() => {
                       setLayerLedConfigs((prev) => {
-                        const next = [...prev] as [
-                          LayerLedConfig,
-                          LayerLedConfig,
-                          LayerLedConfig,
-                          LayerLedConfig,
-                        ];
+                        const next = [...prev];
                         next[ledEditingLayerIdx] = {
                           ...next[ledEditingLayerIdx],
                           preset: presetName,
@@ -251,12 +243,7 @@ export function LedSettingsPopover({
                         onChange={(e) => {
                           const nextLight = Number(e.target.value);
                           setLayerLedConfigs((prev) => {
-                            const next = [...prev] as [
-                              LayerLedConfig,
-                              LayerLedConfig,
-                              LayerLedConfig,
-                              LayerLedConfig,
-                            ];
+                            const next = [...prev];
                             next[ledEditingLayerIdx] = {
                               ...next[ledEditingLayerIdx],
                               light: nextLight,
@@ -299,12 +286,7 @@ export function LedSettingsPopover({
                         onChange={(e) => {
                           const nextSpeed = Number(e.target.value);
                           setLayerLedConfigs((prev) => {
-                            const next = [...prev] as [
-                              LayerLedConfig,
-                              LayerLedConfig,
-                              LayerLedConfig,
-                              LayerLedConfig,
-                            ];
+                            const next = [...prev];
                             next[ledEditingLayerIdx] = {
                               ...next[ledEditingLayerIdx],
                               speed: nextSpeed,
@@ -354,12 +336,7 @@ export function LedSettingsPopover({
                           const nextHue = Number(e.target.value);
                           const nextHex = hueToHex(nextHue);
                           setLayerLedConfigs((prev) => {
-                            const next = [...prev] as [
-                              LayerLedConfig,
-                              LayerLedConfig,
-                              LayerLedConfig,
-                              LayerLedConfig,
-                            ];
+                            const next = [...prev];
                             next[ledEditingLayerIdx] = {
                               ...next[ledEditingLayerIdx],
                               hue: nextHue,
@@ -398,12 +375,7 @@ export function LedSettingsPopover({
                       onChange={(e) => {
                         const nextHex = e.target.value;
                         setLayerLedConfigs((prev) => {
-                          const next = [...prev] as [
-                            LayerLedConfig,
-                            LayerLedConfig,
-                            LayerLedConfig,
-                            LayerLedConfig,
-                          ];
+                          const next = [...prev];
                           const isValidHex = /^#?[0-9a-fA-F]{6}$/.test(
                             nextHex.trim()
                           );
@@ -442,12 +414,7 @@ export function LedSettingsPopover({
               const sourceCfg =
                 layerLedConfigs[ledEditingLayerIdx] ||
                 DEFAULT_LAYER_LED_CONFIGS[ledEditingLayerIdx];
-              const nextConfigs: [
-                LayerLedConfig,
-                LayerLedConfig,
-                LayerLedConfig,
-                LayerLedConfig,
-              ] = [
+              const nextConfigs: LayerLedConfig[] = [
                 { ...sourceCfg },
                 { ...sourceCfg },
                 { ...sourceCfg },

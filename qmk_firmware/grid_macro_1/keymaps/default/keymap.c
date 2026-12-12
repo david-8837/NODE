@@ -6,7 +6,9 @@ enum layers {
     _BASE = 0,
     _MEDIA,
     _NUMPAD,
-    _FN
+    _FN,
+    _LAYER5,
+    _LAYER6
 };
 
 /* Keymap Matrix Definitions (Encoder SW + 9 Matrix Keys) */
@@ -65,6 +67,18 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         UG_NEXT,    UG_HUEU,    UG_SATU,
         TO(_BASE),  TO(_MEDIA), TO(_NUMPAD),
         QK_BOOT,    EE_CLR,     _______
+    ),
+    [_LAYER5] = LAYOUT_grid_macro_1(
+        KC_TRNS,
+        KC_TRNS,    KC_TRNS,    KC_TRNS,
+        KC_TRNS,    KC_TRNS,    KC_TRNS,
+        KC_TRNS,    KC_TRNS,    KC_TRNS
+    ),
+    [_LAYER6] = LAYOUT_grid_macro_1(
+        KC_TRNS,
+        KC_TRNS,    KC_TRNS,    KC_TRNS,
+        KC_TRNS,    KC_TRNS,    KC_TRNS,
+        KC_TRNS,    KC_TRNS,    KC_TRNS
     )
 };
 
@@ -75,6 +89,8 @@ const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {
     [_MEDIA]  = { ENCODER_CCW_CW(KC_MPRV, KC_MNXT) },
     [_NUMPAD] = { ENCODER_CCW_CW(C(KC_Z), C(KC_Y)) },
     [_FN]     = { ENCODER_CCW_CW(UG_VALD, UG_VALU) },
+    [_LAYER5] = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
+    [_LAYER6] = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
 };
 #else
 bool encoder_update_user(uint8_t index, bool clockwise) {

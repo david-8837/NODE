@@ -18,6 +18,10 @@ function getWindowsApplicationRoots(env, pathApi = path.win32) {
       'Programs',
     ),
     env.USERPROFILE && pathApi.join(env.USERPROFILE, 'Desktop'),
+    env.OneDrive && pathApi.join(env.OneDrive, 'Desktop'),
+    env.OneDriveConsumer && pathApi.join(env.OneDriveConsumer, 'Desktop'),
+    env.OneDriveCommercial && pathApi.join(env.OneDriveCommercial, 'Desktop'),
+    env.USERPROFILE && pathApi.join(env.USERPROFILE, 'OneDrive', 'Desktop'),
     env.PUBLIC && pathApi.join(env.PUBLIC, 'Desktop'),
   ];
   return [...new Set(roots.filter((root) => typeof root === 'string' && root.trim()))];

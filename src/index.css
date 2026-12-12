@@ -208,6 +208,58 @@ button:disabled:focus-visible {
   background-clip: padding-box;
 }
 
+.quiet-menu-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(113, 113, 122, 0.45) transparent;
+}
+
+.quiet-menu-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.quiet-menu-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.quiet-menu-scroll::-webkit-scrollbar-button,
+.quiet-menu-scroll::-webkit-scrollbar-button:single-button,
+.quiet-menu-scroll::-webkit-scrollbar-button:start,
+.quiet-menu-scroll::-webkit-scrollbar-button:end {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
+.quiet-menu-scroll::-webkit-scrollbar-thumb {
+  background: rgba(113, 113, 122, 0.45);
+  border: 2px solid transparent;
+  border-radius: 9999px;
+  background-clip: padding-box;
+}
+
+.quiet-menu-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(113, 113, 122, 0.78);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.dark .quiet-menu-scroll {
+  scrollbar-color: rgba(161, 161, 170, 0.28) transparent;
+}
+
+.dark .quiet-menu-scroll::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.28);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.dark .quiet-menu-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(161, 161, 170, 0.56);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
 .key-mapping-drawer {
   width: min(332px, calc(100vw - 20px));
 }
@@ -432,7 +484,69 @@ button:disabled:focus-visible {
   background-color: #323236 !important;
 }
 .dark .action-creator-drawer [class*="bg-[#dcdcdc]"] {
-  background-color: #52525b !important;
+  background-color: #3f3f46 !important;
+}
+.dark .action-creator-drawer .action-advance-step {
+  background-color: #232327 !important;
+  border-color: #3f3f46 !important;
+}
+.dark .action-creator-drawer .action-recorder-trigger {
+  background-color: #303036 !important;
+  color: #d4d4d8 !important;
+}
+.dark .action-creator-drawer .action-recorder-trigger:hover {
+  background-color: #3a3a40 !important;
+}
+.dark .action-creator-drawer .action-token-modifier {
+  background-color: #193124 !important;
+  border-color: #2b6b43 !important;
+  color: #b5f4c5 !important;
+}
+.dark .action-creator-drawer .action-token-special {
+  background-color: #2b2140 !important;
+  border-color: #63409b !important;
+  color: #dcc7ff !important;
+}
+.dark .action-creator-drawer .action-advance-drag-handle {
+  background-color: #303036 !important;
+  color: #d4d4d8 !important;
+  box-shadow: none !important;
+}
+.dark .action-creator-drawer .action-advance-drag-handle:hover {
+  background-color: #3a3a40 !important;
+}
+.dark .action-creator-drawer .action-advance-assign-key {
+  background-color: #27272a !important;
+  border-color: #3f3f46 !important;
+  color: #e4e4e7 !important;
+  box-shadow: none !important;
+}
+.dark .action-creator-drawer .action-advance-assign-key:hover,
+.dark .action-creator-drawer .action-advance-assign-key[aria-expanded="true"] {
+  background-color: #303036 !important;
+  border-color: #0051ff !important;
+}
+.dark .action-creator-drawer .action-advance-assign-key:focus-visible {
+  outline: 2px solid #0051ff;
+  outline-offset: 2px;
+}
+.dark .action-creator-drawer .action-advance-add-step {
+  background-color: #303036 !important;
+  color: #d4d4d8 !important;
+}
+.dark .action-creator-drawer .action-advance-add-step:hover {
+  background-color: #3a3a40 !important;
+  color: #fff !important;
+}
+.dark .action-creator-drawer .multi-action-assign:hover,
+.dark .action-creator-drawer .multi-action-clear {
+  background-color: #303036 !important;
+  color: #d4d4d8 !important;
+}
+.dark .action-creator-drawer .multi-action-clear:hover {
+  background-color: #3a3a40 !important;
+  border-color: #0051ff !important;
+  color: #fff !important;
 }
 .dark .action-creator-drawer .multi-action-calibration {
   background-color: #242428 !important;
@@ -487,7 +601,6 @@ button:disabled:focus-visible {
 .dark .action-creator-drawer .multi-action-calibration .calibration-pad:not(.calibration-pad-active):hover {
   background-color: #252525 !important;
 }
-
 .dark .action-creator-drawer [class*="text-[#333333]"],
 .dark .action-creator-drawer [class*="text-[#444444]"],
 .dark .action-creator-drawer [class*="text-[#444]"],

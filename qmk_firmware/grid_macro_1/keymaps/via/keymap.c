@@ -4,16 +4,18 @@
 #include "eeprom.h"
 #include "dynamic_keymap.h"
 
-/* Four hardware layers (MAX_HARDWARE_LAYERS = 4) */
+/* Six hardware layers (MAX_HARDWARE_LAYERS = 6) */
 enum micro_pad_layers {
     _BASE = 0,
     _MEDIA = 1,
     _NUMPAD = 2,
-    _FN = 3
+    _FN = 3,
+    _LAYER5 = 4,
+    _LAYER6 = 5
 };
 
 #define MP_MAX_PROFILES 4
-#define MP_MAX_LAYERS 4
+#define MP_MAX_LAYERS 6
 #define MP_HID_PREFIX 0xFD
 #define MP_CMD_GET_STATE 0x01
 #define MP_CMD_SELECT_PROFILE 0x02
@@ -21,48 +23,50 @@ enum micro_pad_layers {
 #define MP_CMD_SET_RGB 0x04
 #define MP_CMD_SELECT_LAYER 0x05
 #define MP_CMD_BOOTLOADER 0x06
+#define MP_CMD_GET_RGB_EXT 0x07
+#define MP_CMD_SET_RGB_EXT 0x08
 #define MP_EVT_LAYER_STATE 0x10
 #define MP_EVT_HOST_TRIGGER 0x11
 #define MP_EVT_RGB_STATE 0x12
 #define MP_EVT_MATRIX_STATE 0x13
 
-/* Host trigger keycode range: 0x7E00 .. 0x7E3F
- * Bits [5:4] = layer (0..3), Bits [3:0] = slot index (0..11: 0..8 keys, 9 cw, 10 press, 11 ccw)
+/* Host trigger keycode range: 0x7E00 .. 0x7E5F
+ * Bits [6:4] = layer (0..5), Bits [3:0] = slot index (0..11: 0..8 keys, 9 cw, 10 press, 11 ccw)
  */
 #define MP_TRIG_BASE 0x7E00
-#define MP_TRIG_MAX  0x7E3F
+#define MP_TRIG_MAX  0x7E5F
 
-/* Hardware profile switch keycodes: 0x7E40 .. 0x7E43 (Profile 1 .. Profile 4) */
-#define MP_PROF_BASE 0x7E40
-#define MP_PROF_MAX  0x7E43
-#define MP_PROF_1    0x7E40
-#define MP_PROF_2    0x7E41
-#define MP_PROF_3    0x7E42
-#define MP_PROF_4    0x7E43
+/* Hardware profile switch keycodes: 0x7E80 .. 0x7E83 (Profile 1 .. Profile 4) */
+#define MP_PROF_BASE 0x7E80
+#define MP_PROF_MAX  0x7E83
+#define MP_PROF_1    0x7E80
+#define MP_PROF_2    0x7E81
+#define MP_PROF_3    0x7E82
+#define MP_PROF_4    0x7E83
 
 /* Layer cycle: advances to the next hardware layer, wrapping at MP_MAX_LAYERS.
  * Uses layer_move() so the real keymap changes and layer_state_set_user() runs,
  * keeping the RGB indicator and the desktop app in sync with the active layer.
  */
-#define MP_LAYER_CYCLE 0x7E44
+#define MP_LAYER_CYCLE 0x7E84
 
 /* RGB keycodes that drive the Micro Pad renderer state instead of QMK's rgblight
  * config. The housekeeping renderer owns the LED, so stock UG_* keycodes would be
  * overwritten within 20ms. These mutate mp_* state, which the renderer reads.
  */
-#define MP_RGB_TOGG 0x7E45
-#define MP_RGB_MODE 0x7E46
-#define MP_RGB_SPDD 0x7E47
-#define MP_RGB_SPDU 0x7E48
+#define MP_RGB_TOGG 0x7E85
+#define MP_RGB_MODE 0x7E86
+#define MP_RGB_SPDD 0x7E87
+#define MP_RGB_SPDU 0x7E88
 
-/* RP2040 EEPROM layout for 4-profile storage & RGB config (above VIA dynamic keymap region 0..1023) */
+/* RP2040 EEPROM layout for 4-profile, 6-layer storage & RGB config (above VIA dynamic keymap region 0..1023) */
 #define MP_EEPROM_MAGIC_ADDR 1024
 #define MP_EEPROM_MAGIC_VAL  0x4D50 /* "MP" */
-/* 1026..1047: 1B active_profile, 1B rgb_enabled, 12B layer RGB (4x3), 4B layer mode, 4B layer speed */
+/* 1026..1057: 1B active_profile, 1B rgb_enabled, 18B layer RGB (6x3), 6B layer mode, 6B layer speed */
 #define MP_EEPROM_STATE_ADDR 1026
-#define MP_EEPROM_PROFILES_BASE 1056
-/* Each profile stores 4 layers * (12 matrix positions + 2 encoder directions) * 2 bytes = 112 bytes */
-#define MP_PROFILE_STRIDE 112
+#define MP_EEPROM_PROFILES_BASE 1064
+/* Each profile stores 6 layers * (12 matrix positions + 2 encoder directions) * 2 bytes = 168 bytes */
+#define MP_PROFILE_STRIDE 168
 
 #define MP_LED_MODE_OFF     0
 #define MP_LED_MODE_SOLID   1
@@ -78,15 +82,19 @@ static uint8_t mp_layer_rgb[MP_MAX_LAYERS][3] = {
     { 0, 81, 255 },   /* BASE: Electric Blue */
     { 16, 185, 129 }, /* MEDIA: Emerald Green */
     { 245, 158, 11 }, /* NUMPAD: Amber */
-    { 225, 29, 72 }   /* FN: Crimson Red */
+    { 225, 29, 72 },  /* FN: Crimson Red */
+    { 139, 92, 246 }, /* LAYER 5: Violet */
+    { 6, 182, 212 }   /* LAYER 6: Cyan */
 };
 static uint8_t mp_layer_mode[MP_MAX_LAYERS] = {
     MP_LED_MODE_SOLID,
     MP_LED_MODE_SOLID,
     MP_LED_MODE_SOLID,
+    MP_LED_MODE_SOLID,
+    MP_LED_MODE_SOLID,
     MP_LED_MODE_SOLID
 };
-static uint8_t mp_layer_speed[MP_MAX_LAYERS] = { 50, 50, 50, 50 };
+static uint8_t mp_layer_speed[MP_MAX_LAYERS] = { 50, 50, 50, 50, 50, 50 };
 
 static uint8_t mp_pulse_active = 0;
 static uint32_t mp_pulse_start = 0;
@@ -122,6 +130,18 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         MP_RGB_MODE, MP_RGB_SPDD, MP_RGB_SPDU,
         TO(_BASE),  TO(_MEDIA), TO(_NUMPAD),
         QK_BOOT,    EE_CLR,     _______
+    ),
+    [_LAYER5] = LAYOUT_grid_macro_1(
+        KC_TRNS,
+        KC_TRNS,    KC_TRNS,    KC_TRNS,
+        KC_TRNS,    KC_TRNS,    KC_TRNS,
+        KC_TRNS,    KC_TRNS,    KC_TRNS
+    ),
+    [_LAYER6] = LAYOUT_grid_macro_1(
+        KC_TRNS,
+        KC_TRNS,    KC_TRNS,    KC_TRNS,
+        KC_TRNS,    KC_TRNS,    KC_TRNS,
+        KC_TRNS,    KC_TRNS,    KC_TRNS
     )
 };
 
@@ -131,6 +151,8 @@ const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {
     [_MEDIA]  = { ENCODER_CCW_CW(KC_MPRV, KC_MNXT) },
     [_NUMPAD] = { ENCODER_CCW_CW(C(KC_Z), C(KC_Y)) },
     [_FN]     = { ENCODER_CCW_CW(MP_RGB_SPDD, MP_RGB_SPDU) },
+    [_LAYER5] = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
+    [_LAYER6] = { ENCODER_CCW_CW(KC_TRNS, KC_TRNS) },
 };
 #endif
 
@@ -259,8 +281,8 @@ static void mp_persist_state_header(void) {
         eeprom_update_byte((uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 2 + i * 3 + 0), mp_layer_rgb[i][0]);
         eeprom_update_byte((uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 2 + i * 3 + 1), mp_layer_rgb[i][1]);
         eeprom_update_byte((uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 2 + i * 3 + 2), mp_layer_rgb[i][2]);
-        eeprom_update_byte((uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 14 + i), mp_layer_mode[i]);
-        eeprom_update_byte((uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 18 + i), mp_layer_speed[i]);
+        eeprom_update_byte((uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 2 + (MP_MAX_LAYERS * 3) + i), mp_layer_mode[i]);
+        eeprom_update_byte((uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 2 + (MP_MAX_LAYERS * 4) + i), mp_layer_speed[i]);
     }
 }
 
@@ -283,11 +305,11 @@ static void mp_init_eeprom_if_needed(void) {
         mp_layer_rgb[i][0] = eeprom_read_byte((const uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 2 + i * 3 + 0));
         mp_layer_rgb[i][1] = eeprom_read_byte((const uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 2 + i * 3 + 1));
         mp_layer_rgb[i][2] = eeprom_read_byte((const uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 2 + i * 3 + 2));
-        uint8_t saved_mode = eeprom_read_byte((const uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 14 + i));
+        uint8_t saved_mode = eeprom_read_byte((const uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 2 + (MP_MAX_LAYERS * 3) + i));
         mp_layer_mode[i] = (saved_mode <= MP_LED_MODE_BREATH)
             ? saved_mode
             : (mp_rgb_enabled ? MP_LED_MODE_SOLID : MP_LED_MODE_OFF);
-        uint8_t saved_speed = eeprom_read_byte((const uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 18 + i));
+        uint8_t saved_speed = eeprom_read_byte((const uint8_t *)(uintptr_t)(MP_EEPROM_STATE_ADDR + 2 + (MP_MAX_LAYERS * 4) + i));
         mp_layer_speed[i] = (saved_speed <= 100) ? saved_speed : 50;
     }
     mp_load_profile_from_slot(mp_active_profile);
@@ -313,7 +335,7 @@ static void mp_fill_state_report(uint8_t *data, uint8_t length, uint8_t active_l
     data[4] = MP_MAX_LAYERS;
     data[5] = MP_MAX_PROFILES;
     data[6] = mp_rgb_enabled;
-    for (uint8_t i = 0; i < MP_MAX_LAYERS; i++) {
+    for (uint8_t i = 0; i < 4; i++) {
         data[7 + i * 3 + 0] = mp_layer_rgb[i][0];
         data[7 + i * 3 + 1] = mp_layer_rgb[i][1];
         data[7 + i * 3 + 2] = mp_layer_rgb[i][2];
@@ -345,7 +367,7 @@ static void mp_send_matrix_state(uint8_t slot_index, uint8_t pressed) {
     report[1] = MP_EVT_MATRIX_STATE;
     report[2] = ++mp_matrix_seq;
     report[3] = mp_active_profile;
-    report[4] = (uint8_t)(get_highest_layer(layer_state) & 0x03);
+    report[4] = (uint8_t)(get_highest_layer(layer_state) & 0x07);
     report[5] = slot_index;
     report[6] = pressed ? 1 : 0;
     report[7] = (uint8_t)(report[0] ^ report[1] ^ report[2] ^ report[3] ^ report[4] ^ report[5] ^ report[6]);
@@ -456,7 +478,7 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 
     if (keycode >= MP_TRIG_BASE && keycode <= MP_TRIG_MAX) {
         uint8_t offset = (uint8_t)(keycode - MP_TRIG_BASE);
-        uint8_t trig_layer = (offset >> 4) & 0x03;
+        uint8_t trig_layer = (offset >> 4) & 0x07;
         uint8_t slot_index = offset & 0x0F;
         uint8_t pressed = record->event.pressed ? 1 : 0;
         uint8_t report[32] = {0};
@@ -522,7 +544,7 @@ bool encoder_update_user(uint8_t index, bool clockwise) {
     if (keycode != KC_NO) {
         if (keycode >= MP_TRIG_BASE && keycode <= MP_TRIG_MAX) {
             uint8_t offset = (uint8_t)(keycode - MP_TRIG_BASE);
-            uint8_t trig_layer = (offset >> 4) & 0x03;
+            uint8_t trig_layer = (offset >> 4) & 0x07;
             uint8_t slot_index = offset & 0x0F;
             for (uint8_t i = 0; i < steps; i++) {
                 uint8_t report[32] = {0};
@@ -609,7 +631,7 @@ bool via_command_kb(uint8_t *data, uint8_t length) {
         uint8_t persist = data[2];
         mp_rgb_enabled = data[3] ? 1 : 0;
         mp_idle_dimmed = (!persist && !mp_rgb_enabled) ? 1 : 0;
-        for (uint8_t i = 0; i < MP_MAX_LAYERS; i++) {
+        for (uint8_t i = 0; i < 4; i++) {
             mp_layer_rgb[i][0] = data[4 + i * 3 + 0];
             mp_layer_rgb[i][1] = data[4 + i * 3 + 1];
             mp_layer_rgb[i][2] = data[4 + i * 3 + 2];
@@ -626,6 +648,48 @@ bool via_command_kb(uint8_t *data, uint8_t length) {
         /* The host is now authoritative for RGB state. Drop any pending local
          * edit so a deferred write cannot persist a non-persistent preview.
          */
+        mp_rgb_state_dirty = 0;
+        if (persist) {
+            mp_persist_state_header();
+        }
+        raw_hid_send(data, length);
+        return true;
+    }
+
+    if (subcmd == MP_CMD_GET_RGB_EXT) {
+        for (uint8_t i = 4; i < MP_MAX_LAYERS; i++) {
+            uint8_t idx = (uint8_t)(i - 4);
+            data[2 + idx * 3 + 0] = mp_layer_rgb[i][0];
+            data[2 + idx * 3 + 1] = mp_layer_rgb[i][1];
+            data[2 + idx * 3 + 2] = mp_layer_rgb[i][2];
+            if (length >= 12) {
+                data[8 + idx] = mp_layer_mode[i];
+                data[10 + idx] = mp_layer_speed[i];
+            }
+        }
+        raw_hid_send(data, length);
+        return true;
+    }
+
+    if (subcmd == MP_CMD_SET_RGB_EXT) {
+        uint8_t persist = data[2];
+        mp_rgb_enabled = data[3] ? 1 : 0;
+        mp_idle_dimmed = (!persist && !mp_rgb_enabled) ? 1 : 0;
+        for (uint8_t i = 4; i < MP_MAX_LAYERS; i++) {
+            uint8_t idx = (uint8_t)(i - 4);
+            mp_layer_rgb[i][0] = data[4 + idx * 3 + 0];
+            mp_layer_rgb[i][1] = data[4 + idx * 3 + 1];
+            mp_layer_rgb[i][2] = data[4 + idx * 3 + 2];
+            if (length >= 12 && data[10 + idx] <= MP_LED_MODE_BREATH) {
+                mp_layer_mode[i] = data[10 + idx];
+            } else {
+                mp_layer_mode[i] = mp_rgb_enabled ? MP_LED_MODE_SOLID : MP_LED_MODE_OFF;
+            }
+            if (length >= 14 && data[12 + idx] <= 100) {
+                mp_layer_speed[i] = data[12 + idx];
+            }
+        }
+        mp_apply_layer_rgb(current_layer);
         mp_rgb_state_dirty = 0;
         if (persist) {
             mp_persist_state_header();

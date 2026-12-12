@@ -103,11 +103,11 @@ describe('RGB customisation and synchronisation', () => {
     const writes = rgbWrites(device.bridge);
     expect(writes.length).toBeGreaterThan(0);
     const sent = writes[writes.length - 1];
-    expect(sent.layerColors).toHaveLength(4);
+    expect(sent.layerColors).toHaveLength(6);
     // Each layer keeps its own colour rather than all sharing layer 1's.
-    expect(new Set(sent.layerColors.map((c) => `${c.r},${c.g},${c.b}`)).size).toBe(4);
-    expect(sent.layerModes).toHaveLength(4);
-    expect(sent.layerSpeeds).toHaveLength(4);
+    expect(new Set(sent.layerColors.map((c) => `${c.r},${c.g},${c.b}`)).size).toBe(6);
+    expect(sent.layerModes).toHaveLength(6);
+    expect(sent.layerSpeeds).toHaveLength(6);
     for (const c of sent.layerColors) {
       for (const channel of [c.r, c.g, c.b]) {
         expect(Number.isInteger(channel)).toBe(true);
@@ -159,7 +159,7 @@ describe('RGB customisation and synchronisation', () => {
     expect(stored[1].colorHex.toUpperCase()).toBe('#00FF00');
     expect(stored[2].colorHex.toUpperCase()).toBe('#0000FF');
     expect(stored[3].preset).toBe('Off');
-    expect(stored.map((c: { speed: number }) => c.speed)).toEqual([10, 20, 30, 40]);
+    expect(stored.map((c: { speed: number }) => c.speed)).toEqual([10, 20, 30, 40, 50, 50]);
   });
 
   it('preserves per-layer LED configuration across disconnect and reconnect', async () => {

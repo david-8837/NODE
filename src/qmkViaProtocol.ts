@@ -31,21 +31,23 @@ export const MP_CMD_SAVE_PROFILE = 0x03;
 export const MP_CMD_SET_RGB = 0x04;
 export const MP_CMD_SELECT_LAYER = 0x05;
 export const MP_CMD_BOOTLOADER = 0x06;
+export const MP_CMD_GET_RGB_EXT = 0x07;
+export const MP_CMD_SET_RGB_EXT = 0x08;
 export const MP_EVT_LAYER_STATE = 0x10;
 export const MP_EVT_HOST_TRIGGER = 0x11;
 export const MP_EVT_RGB_STATE = 0x12;
 export const MP_EVT_MATRIX_STATE = 0x13;
 export const MP_TRIG_BASE = 0x7e00;
-export const MP_TRIG_MAX = 0x7e3f;
-export const MP_PROF_BASE = 0x7e40;
-export const MP_PROF_MAX = 0x7e43;
+export const MP_TRIG_MAX = 0x7e5f;
+export const MP_PROF_BASE = 0x7e80;
+export const MP_PROF_MAX = 0x7e83;
 /** Custom keycode handled by process_record_user: advance one layer, wrapping. */
-export const MP_LAYER_CYCLE = 0x7e44;
+export const MP_LAYER_CYCLE = 0x7e84;
 /** RGB keycodes that drive the firmware's own renderer state (not QMK rgblight). */
-export const MP_RGB_TOGG = 0x7e45;
-export const MP_RGB_MODE = 0x7e46;
-export const MP_RGB_SPDD = 0x7e47;
-export const MP_RGB_SPDU = 0x7e48;
+export const MP_RGB_TOGG = 0x7e85;
+export const MP_RGB_MODE = 0x7e86;
+export const MP_RGB_SPDD = 0x7e87;
+export const MP_RGB_SPDU = 0x7e88;
 
 export const TRIGGER_SLOT_ORDER = [
   'r1c1', 'r1c2', 'r1c3',
@@ -97,9 +99,9 @@ export interface LayerRgbColor {
 export interface DeviceRgbConfig {
   enabled: boolean;
   persist?: boolean;
-  layerColors: [LayerRgbColor, LayerRgbColor, LayerRgbColor, LayerRgbColor];
-  layerModes?: [number, number, number, number];
-  layerSpeeds?: [number, number, number, number];
+  layerColors: LayerRgbColor[];
+  layerModes?: number[];
+  layerSpeeds?: number[];
 }
 
 export interface QmkViaStatus {
@@ -325,14 +327,14 @@ export function actionToViaKeycode(action: ViaAction | null | undefined): number
     if (
       !Number.isInteger(action.layer) ||
       action.layer! < 0 ||
-      action.layer! > 3 ||
+      action.layer! > 5 ||
       !Number.isInteger(action.slotIndex) ||
       action.slotIndex! < 0 ||
       action.slotIndex! >= TRIGGER_SLOT_ORDER.length
     ) {
       return null;
     }
-    return MP_TRIG_BASE | ((action.layer! & 0x03) << 4) | (action.slotIndex! & 0x0f);
+    return MP_TRIG_BASE | ((action.layer! & 0x07) << 4) | (action.slotIndex! & 0x0f);
   }
 
   if (action.t === 'profile') {

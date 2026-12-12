@@ -225,7 +225,7 @@ function registerIpcHandlers({
     } else if (key === 'autoSwitchFallbackProfile') {
       if (typeof value !== 'string') return { ok: false, error: 'Invalid fallback profile' };
     } else if (key === 'autoSwitchFallbackLayer') {
-      if (typeof value !== 'number' || value < -1 || value > 3) {
+      if (typeof value !== 'number' || value < -1 || value > 5) {
         return { ok: false, error: 'Invalid fallback layer' };
       }
     } else if (key === 'cheatSheetGlobalHotkey') {

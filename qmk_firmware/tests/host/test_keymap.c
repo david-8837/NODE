@@ -9,8 +9,8 @@
 layer_state_t layer_state = 0;
 static uint32_t fake_now = 1000;
 static uint8_t fake_eeprom[4096];
-static uint16_t fake_keymap[4][4][3];
-static uint16_t fake_encoder[4][2];
+static uint16_t fake_keymap[6][4][3];
+static uint16_t fake_encoder[6][2];
 
 /* observability */
 static int led_writes = 0;
@@ -68,7 +68,7 @@ int main(void) {
 
     /* Real firmware emits a distinct press and release for every host slot. */
     printf("== Host trigger press and release ==\n");
-    for (uint8_t layer = 0; layer < 4; layer++) {
+    for (uint8_t layer = 0; layer < 6; layer++) {
         for (uint8_t slot = 0; slot < 12; slot++) {
             uint16_t keycode = (uint16_t)(0x7E00 | (layer << 4) | slot);
             keyrecord_t event = {{0,0,true,0}};
@@ -83,29 +83,29 @@ int main(void) {
             assert(last_hid[2] == (uint8_t)(seq + 1));
         }
     }
-    printf("  all 48 layer/slot pairs report validated down/up events OK\n");
+    printf("  all 72 layer/slot pairs report validated down/up events OK\n");
 
     /* ---------- Bug 1: Layer Cycle ---------- */
-    printf("== Bug 1: MP_LAYER_CYCLE (0x7E44) ==\n");
+    printf("== Bug 1: MP_LAYER_CYCLE (0x7E84) ==\n");
     layer_state = 1 << 0;
     int before_moves = layer_move_calls;
-    press(0x7E44);
+    press(0x7E84);
     assert(layer_move_calls == before_moves + 1);
     assert(get_highest_layer(layer_state) == 1);
     printf("  layer 0 -> %u  (real keymap switched via layer_move)  OK\n", get_highest_layer(layer_state));
 
-    /* full wrap cycle 1->2->3->0 */
-    for (uint8_t expected = 2; ; expected = (uint8_t)((expected + 1) % 4)) {
-        press(0x7E44);
+    /* full wrap cycle 1->2->3->4->5->0 */
+    for (uint8_t expected = 2; ; expected = (uint8_t)((expected + 1) % 6)) {
+        press(0x7E84);
         uint8_t got = get_highest_layer(layer_state);
         assert(got == expected);
         if (got == 0) break;
     }
-    printf("  wraps 0->1->2->3->0 without escaping MP_MAX_LAYERS  OK\n");
+    printf("  wraps 0->1->2->3->4->5->0 without escaping MP_MAX_LAYERS  OK\n");
 
     /* LED must follow the layer, and app must be notified */
     layer_state = 1 << 0;
-    press(0x7E44);                       /* -> layer 1 (MEDIA emerald) */
+    press(0x7E84);                       /* -> layer 1 (MEDIA emerald) */
     assert(last_led[0]==16 && last_led[1]==185 && last_led[2]==129);
     assert(last_hid[0]==0xFD && last_hid[1]==0x10);
     assert(last_hid[2]==1);
@@ -117,52 +117,52 @@ int main(void) {
         uint8_t start = get_highest_layer(layer_state);
         keyrecord_t r = {{0,0,true,0}};
         int moves = layer_move_calls;
-        process_record_user(0x7E44, &r);
-        process_record_user(0x7E44, &r);  /* repeated press event while held */
+        process_record_user(0x7E84, &r);
+        process_record_user(0x7E84, &r);  /* repeated press event while held */
         assert(layer_move_calls == moves + 2); /* each press event advances once */
         (void)start;
         r.event.pressed = false;
         int after_release = layer_move_calls;
-        process_record_user(0x7E44, &r);
+        process_record_user(0x7E84, &r);
         assert(layer_move_calls == after_release && "release must not advance layer");
     }
     printf("  release event does not advance the layer  OK\n");
 
     /* ---------- Bug 3: FN RGB keys drive renderer state ---------- */
-    printf("== Bug 3: MP_RGB_* (0x7E45-0x7E48) ==\n");
+    printf("== Bug 3: MP_RGB_* (0x7E85-0x7E88) ==\n");
     layer_state = 1 << 0;
     layer_state_set_user(layer_state);
 
     /* toggle off then on */
-    press(0x7E45);
+    press(0x7E85);
     assert(last_led[0]==0 && last_led[1]==0 && last_led[2]==0);
     assert(last_hid[1]==0x12 && last_hid[6]==0);
-    press(0x7E45);
+    press(0x7E85);
     assert(last_led[0]==0 && last_led[1]==81 && last_led[2]==255);
     assert(last_hid[1]==0x12 && last_hid[6]==1);
     printf("  toggle drives LED off/on and reports enabled flag to app  OK\n");
 
     /* mode cycle: solid -> rainbow -> breath -> solid, never Off */
     for (int i = 0; i < 6; i++) {
-        press(0x7E46);
+        press(0x7E86);
         uint8_t mode = last_hid[19 + 0];
         assert(mode >= 1 && mode <= 3 && "mode cycle must never select Off");
     }
     printf("  mode cycle stays within Solid/Rainbow/Breath (never Off)  OK\n");
 
     /* speed clamps at both rails, step 10 */
-    for (int i = 0; i < 30; i++) press(0x7E48);
+    for (int i = 0; i < 30; i++) press(0x7E88);
     assert(last_hid[23] == 100);
-    for (int i = 0; i < 30; i++) press(0x7E47);
+    for (int i = 0; i < 30; i++) press(0x7E87);
     assert(last_hid[23] == 0);
     printf("  speed saturates at 0 and 100 (no uint8 wrap)  OK\n");
 
     /* per-layer isolation: editing layer 0 must not disturb layer 1 */
-    press(0x7E48); press(0x7E48);
+    press(0x7E88); press(0x7E88);
     uint8_t l0_speed = last_hid[23];
     uint8_t l1_baseline = last_hid[24];
     layer_state = 1 << 1; layer_state_set_user(layer_state);
-    press(0x7E48);
+    press(0x7E88);
     assert(last_hid[23] == l0_speed && "layer 0 speed must be unchanged");
     assert(last_hid[24] == (uint8_t)(l1_baseline + 10) && "only active layer advances");
     printf("  speed edits are per-layer (L0=%u unchanged, L1=%u->%u)  OK\n",
@@ -170,17 +170,17 @@ int main(void) {
 
     /* the renderer must NOT overwrite the new state: run housekeeping repeatedly */
     layer_state = 1 << 0; layer_state_set_user(layer_state);
-    press(0x7E45);                       /* off */
+    press(0x7E85);                       /* off */
     for (int i = 0; i < 50; i++) { fake_now += 25; housekeeping_task_user(); }
     assert(last_led[0]==0 && last_led[1]==0 && last_led[2]==0);
     printf("  LED stays off across 50 renderer ticks (no 20ms clobber)  OK\n");
-    press(0x7E45);                       /* back on */
+    press(0x7E85);                       /* back on */
 
     /* ---------- EEPROM wear: deferred persistence ---------- */
     printf("== Deferred EEPROM persistence ==\n");
     fake_now += 2000; housekeeping_task_user();
     int writes_before = eeprom_writes;
-    for (int i = 0; i < 20; i++) { press(0x7E48); fake_now += 5; }
+    for (int i = 0; i < 20; i++) { press(0x7E88); fake_now += 5; }
     assert(eeprom_writes == writes_before && "must not write EEPROM on every tick");
     printf("  20 rapid encoder steps -> %d EEPROM writes  OK\n", eeprom_writes - writes_before);
     fake_now += 1500;
@@ -189,7 +189,7 @@ int main(void) {
     printf("  coalesced write flushed after idle (%d bytes)  OK\n", eeprom_writes - writes_before);
 
     /* host SET_RGB with persist=0 must cancel a pending local write */
-    press(0x7E48);                       /* mark dirty */
+    press(0x7E88);                       /* mark dirty */
     uint8_t pkt[32] = {0};
     pkt[0]=0xFD; pkt[1]=0x04; pkt[2]=0;  /* persist = 0 */
     pkt[3]=1;
@@ -203,7 +203,7 @@ int main(void) {
     /* GET_STATE and the RGB event must describe state identically */
     uint8_t get[32] = {0}; get[0]=0xFD; get[1]=0x01;
     assert(via_command_kb(get, 32));
-    press(0x7E46);
+    press(0x7E86);
     uint8_t evt[32]; memcpy(evt, last_hid, 32);
     uint8_t get2[32] = {0}; get2[0]=0xFD; get2[1]=0x01;
     assert(via_command_kb(get2, 32));
@@ -272,7 +272,7 @@ int main(void) {
     /* A physical layer key after an app selection keeps working: the command
      * must not latch or block the hardware path. */
     layer_move(0);
-    press(0x7E44);
+    press(0x7E84);
     assert(get_highest_layer(layer_state) == 1);
     assert(last_hid[1] == 0x10 && last_hid[2] == 1);
     printf("  physical layer key still reports EVT_LAYER_STATE after app control  OK\n");
@@ -292,12 +292,12 @@ int main(void) {
 
     /* ---------- collision safety ---------- */
     printf("== Keycode range isolation ==\n");
-    assert(!(0x7E44 >= 0x7E00 && 0x7E44 <= 0x7E3F));
-    assert(!(0x7E44 >= 0x7E40 && 0x7E44 <= 0x7E43));
-    assert(!(0x7E48 >= 0x7E40 && 0x7E48 <= 0x7E43));
+    assert(!(0x7E84 >= 0x7E00 && 0x7E84 <= 0x7E5F));
+    assert(!(0x7E84 >= 0x7E80 && 0x7E84 <= 0x7E83));
+    assert(!(0x7E88 >= 0x7E80 && 0x7E88 <= 0x7E83));
     /* profile keycodes still work */
     layer_move_calls = 0;
-    press(0x7E41);
+    press(0x7E81);
     assert(last_hid[1] == 0x10 && last_hid[3] == 1);
     printf("  new codes do not shadow MP_TRIG or MP_PROF; profile switch intact  OK\n");
 

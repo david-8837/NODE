@@ -2,6 +2,13 @@ import { referencesAtOrAfter } from './referenceSafety';
 import { cheatSheetCommand } from './cheatSheet';
 import type { ViaAction, ViaConfiguration, ViaKeymapSnapshot } from './qmkViaBridge';
 import {
+  MP_LAYER_CYCLE,
+  MP_PROF_BASE,
+  MP_PROF_MAX,
+  MP_TRIG_BASE,
+  MP_TRIG_MAX,
+} from './qmkViaProtocol';
+import {
   INITIAL_LAYER_1,
   type LayerKeymap,
   type ProfileData,
@@ -665,18 +672,18 @@ export function decodeViaKeycode(keycode: number): { label: string; binding: str
   }
 
   // Host trigger: 0x7e00 - 0x7e3f
-  if (keycode >= 0x7e00 && keycode <= 0x7e3f) {
+  if (keycode >= MP_TRIG_BASE && keycode <= MP_TRIG_MAX) {
     return { label: 'Host', binding: 'host_trigger', actionType: 'Basic input' };
   }
 
-  // Profile switch: 0x7e40 - 0x7e43
-  if (keycode >= 0x7e40 && keycode <= 0x7e43) {
+  // Profile switch: 0x7e80 - 0x7e83
+  if (keycode >= MP_PROF_BASE && keycode <= MP_PROF_MAX) {
     const pNum = (keycode & 0x03) + 1;
     return { label: `P${pNum}`, binding: `Profile ${pNum}`, actionType: 'Basic input' };
   }
 
-  // Layer cycle: 0x7e44
-  if (keycode === 0x7e44) {
+  // Layer cycle: 0x7e84
+  if (keycode === MP_LAYER_CYCLE) {
     return { label: 'Cycle', binding: 'Layer Cycle', actionType: 'Layer Cycle' };
   }
 

@@ -14,9 +14,9 @@ export interface UseSettingsAndFirmwareOptions {
   setAppSettings: Dispatch<SetStateAction<AppSettings>>;
   setSettingsCapabilities: Dispatch<SetStateAction<SettingsCapabilities>>;
   deviceStatus: QmkViaStatus;
-  layerLedConfigs: [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig];
+  layerLedConfigs: LayerLedConfig[];
   syncRgbConfigsToDevice: (
-    configs: [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig],
+    configs: LayerLedConfig[],
     persist: boolean
   ) => void;
   showToast: (message: string) => void;
@@ -148,7 +148,7 @@ export function useSettingsAndFirmware({
     const unsubscribe = window.electronAPI?.onSystemRgbIdle?.(({ dimmed }) => {
       if (deviceStatus.state !== 'connected' || !window.macropad?.request) return;
       if (dimmed) {
-        const offConfigs: [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig] = [
+        const offConfigs: LayerLedConfig[] = [
           { ...layerLedConfigs[0], preset: 'Off' },
           { ...layerLedConfigs[1], preset: 'Off' },
           { ...layerLedConfigs[2], preset: 'Off' },

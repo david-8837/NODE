@@ -71,7 +71,7 @@ describe('reference safety', () => {
       expect(warnings).toEqual([]);
       expect(actionToViaKeycode(config.layers[0].keys!.r1c1)).toBe(0x5200 + i - 1);
       expect(actionToViaKeycode(config.layers[0].keys!.r1c2)).toBe(0x5220 + i - 1);
-      expect(actionToViaKeycode(config.layers[0].keys!.r1c3)).toBe(0x7e40 + i - 1);
+      expect(actionToViaKeycode(config.layers[0].keys!.r1c3)).toBe(0x7e80 + i - 1);
     }
   });
   it('detects direct, encoder and gesture references without examining smart text', () => {

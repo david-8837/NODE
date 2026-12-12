@@ -20,7 +20,7 @@ export interface UseDeviceSyncOptions {
   setActiveLayerIndex: Dispatch<SetStateAction<number>>;
   setActiveProfileIndex: Dispatch<SetStateAction<number>>;
   setLayerLedConfigs: Dispatch<
-    SetStateAction<[LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig]>
+    SetStateAction<LayerLedConfig[]>
   >;
   showToastRef: MutableRefObject<(msg: string) => void>;
 }
@@ -248,7 +248,7 @@ export function useDeviceSync({
           hue,
           colorHex,
         };
-      }) as [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig]
+      })
     );
   }, [setLayerLedConfigs]);
 
@@ -311,7 +311,7 @@ export function useDeviceSync({
   }, [applyConnectedStatus]);
 
   const syncRgbConfigsToDevice = useCallback((
-    configs: [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig],
+    configs: LayerLedConfig[],
     persist: boolean
   ) => {
     const bridge = window.macropad;
@@ -329,24 +329,11 @@ export function useDeviceSync({
         rgbConfig: {
           enabled: anyEnabled,
           persist,
-          layerColors: [
-            configs[0].preset === 'Off' ? { r: 0, g: 0, b: 0 } : hexToScaledRgb(configs[0].colorHex, configs[0].light),
-            configs[1].preset === 'Off' ? { r: 0, g: 0, b: 0 } : hexToScaledRgb(configs[1].colorHex, configs[1].light),
-            configs[2].preset === 'Off' ? { r: 0, g: 0, b: 0 } : hexToScaledRgb(configs[2].colorHex, configs[2].light),
-            configs[3].preset === 'Off' ? { r: 0, g: 0, b: 0 } : hexToScaledRgb(configs[3].colorHex, configs[3].light),
-          ],
-          layerModes: [
-            modeLookup[configs[0].preset],
-            modeLookup[configs[1].preset],
-            modeLookup[configs[2].preset],
-            modeLookup[configs[3].preset],
-          ],
-          layerSpeeds: [
-            configs[0].speed,
-            configs[1].speed,
-            configs[2].speed,
-            configs[3].speed,
-          ],
+          layerColors: configs.map((c) =>
+            c.preset === 'Off' ? { r: 0, g: 0, b: 0 } : hexToScaledRgb(c.colorHex, c.light)
+          ),
+          layerModes: configs.map((c) => modeLookup[c.preset]),
+          layerSpeeds: configs.map((c) => c.speed),
         },
       })
       .catch(() => undefined);

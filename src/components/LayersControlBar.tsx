@@ -26,10 +26,10 @@ export interface LayersControlBarProps {
   hardwareLayerNames: readonly string[];
   ledEditingLayerIdx: number;
   setLedEditingLayerIdx: React.Dispatch<React.SetStateAction<number>>;
-  layerLedConfigs: [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig];
-  setLayerLedConfigs: React.Dispatch<React.SetStateAction<[LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig]>>;
+  layerLedConfigs: LayerLedConfig[];
+  setLayerLedConfigs: React.Dispatch<React.SetStateAction<LayerLedConfig[]>>;
   requestHardwareLayer: (idx: number) => Promise<boolean>;
-  syncRgbConfigsToDevice: (configs: [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig], persist: boolean) => void;
+  syncRgbConfigsToDevice: (configs: LayerLedConfig[], persist: boolean) => void;
   handleAddLayer: () => void;
   handleClearLayer?: (idx: number) => void;
   handleRemoveLayer: (idx: number) => void;

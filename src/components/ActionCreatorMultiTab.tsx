@@ -176,7 +176,7 @@ export function ActionCreatorMultiTab({
                         }))
                       }
                       title="Clear assignment"
-                      className="w-[24px] h-[24px] rounded-full bg-white hover:bg-neutral-100 border-[1.5px] border-transparent hover:border-[#0051ff] flex items-center justify-center text-[#777777] hover:text-black shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all cursor-pointer"
+                      className="multi-action-clear w-[24px] h-[24px] rounded-full bg-white hover:bg-neutral-100 border-[1.5px] border-transparent hover:border-[#0051ff] flex items-center justify-center text-[#777777] hover:text-black shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all cursor-pointer"
                     >
                       <X className="w-[11px] h-[11px] stroke-[1.7]" />
                     </button>
@@ -443,4 +443,3 @@ export function ActionCreatorMultiTab({
         </div>
   );
 }
-

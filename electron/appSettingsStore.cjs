@@ -62,7 +62,7 @@ function createAppSettingsStore({ app, dialog, shell }) {
         if (
           typeof stored.autoSwitchFallbackLayer === 'number' &&
           stored.autoSwitchFallbackLayer >= -1 &&
-          stored.autoSwitchFallbackLayer <= 3
+          stored.autoSwitchFallbackLayer <= 5
         ) {
           settings.autoSwitchFallbackLayer = Math.round(stored.autoSwitchFallbackLayer);
         }

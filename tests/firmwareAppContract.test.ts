@@ -116,9 +116,9 @@ describe('custom keycode ranges', () => {
   it('keeps the trigger range inside QK_KB and clear of QK_USER codes', () => {
     const base = defineValue('MP_TRIG_BASE');
     const max = defineValue('MP_TRIG_MAX');
-    // QK_KB is 0x7E00..0x7E3F; QK_USER starts at 0x7E40.
+    // QK_KB is 0x7E00..0x7E5F (6 layers * 16 slots); QK_USER starts at 0x7E80.
     expect(base).toBe(0x7e00);
-    expect(max).toBe(0x7e3f);
+    expect(max).toBe(0x7e5f);
     for (const name of ['MP_PROF_BASE', 'MP_LAYER_CYCLE', 'MP_RGB_TOGG', 'MP_RGB_SPDU']) {
       expect(defineValue(name)).toBeGreaterThan(max);
     }
@@ -133,8 +133,8 @@ describe('custom keycode ranges', () => {
         const keycode = base | (layer << 4) | slot;
         expect(keycode).toBeGreaterThanOrEqual(base);
         expect(keycode).toBeLessThanOrEqual(defineValue('MP_TRIG_MAX'));
-        // Firmware decode: bits [5:4] layer, [3:0] slot.
-        expect((keycode >> 4) & 0x03).toBe(layer);
+        // Firmware decode: bits [6:4] layer, [3:0] slot.
+        expect((keycode >> 4) & 0x07).toBe(layer);
         expect(keycode & 0x0f).toBe(slot);
       }
     }

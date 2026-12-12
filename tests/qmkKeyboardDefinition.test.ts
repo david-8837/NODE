@@ -49,7 +49,7 @@ describe('Grid Macro 1 QMK definition preflight', () => {
     // Hardware-verified: this board's indicator latches R,G,B. QMK's GRB default
     // transmitted green first and swapped red/green (#FF0000 lit green).
     expect(config).toMatch(/#define WS2812_BYTE_ORDER\s+WS2812_BYTE_ORDER_RGB\b/);
-    expect(config).toMatch(/#define DYNAMIC_KEYMAP_LAYER_COUNT 4\b/);
+    expect(config).toMatch(/#define DYNAMIC_KEYMAP_LAYER_COUNT 6\b/);
     expect(viaRules).toContain('VIA_ENABLE = yes');
     expect(viaRules).toContain('ENCODER_MAP_ENABLE = yes');
     expect(commonRules).toContain('RAW_ENABLE = yes');

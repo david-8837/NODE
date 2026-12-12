@@ -19,6 +19,8 @@ import {
   MP_CMD_SET_RGB,
   MP_CMD_SELECT_LAYER,
   MP_CMD_BOOTLOADER,
+  MP_CMD_GET_RGB_EXT,
+  MP_CMD_SET_RGB_EXT,
   MP_EVT_LAYER_STATE,
   MP_EVT_HOST_TRIGGER,
   MP_EVT_RGB_STATE,
@@ -120,7 +122,7 @@ export class QmkViaBridge {
             type: 'hardware_trigger',
             seq,
             profileSlot: (bytes[3] ?? 0) & 0x03,
-            layer: (bytes[4] ?? 0) & 0x03,
+            layer: (bytes[4] ?? 0) & 0x07,
             slotIndex,
             slotId: TRIGGER_SLOT_ORDER[slotIndex],
             pressed,
@@ -143,7 +145,7 @@ export class QmkViaBridge {
             type: 'matrix_state',
             seq,
             profileSlot: (bytes[3] ?? 0) & 0x03,
-            layer: (bytes[4] ?? 0) & 0x03,
+            layer: (bytes[4] ?? 0) & 0x07,
             slotIndex,
             slotId: TRIGGER_SLOT_ORDER[slotIndex],
             pressed,
@@ -342,6 +344,16 @@ export class QmkViaBridge {
       try {
         const res = await this.exchange(new Uint8Array([MP_HID_PREFIX, MP_CMD_GET_STATE]));
         const parsed = this.parseDeviceStateReport(res);
+        if ((res[4] ?? 4) > 4) {
+          try {
+            const ext = await this.exchange(new Uint8Array([MP_HID_PREFIX, MP_CMD_GET_RGB_EXT]));
+            if (ext[0] === MP_HID_PREFIX && ext[1] === MP_CMD_GET_RGB_EXT) {
+              this.mergeExtendedRgbReport(parsed.rgbConfig, ext);
+            }
+          } catch {
+            // Older firmware without MP_CMD_GET_RGB_EXT falls back to default colors for layers 5-6.
+          }
+        }
         this.setStatus({ ...this.status, ...parsed });
         return { ok: true, ...parsed };
       } catch (error) {
@@ -351,8 +363,8 @@ export class QmkViaBridge {
 
     if (request.cmd === 'select_layer') {
       const layer = Number(request.layer);
-      if (!Number.isInteger(layer) || layer < 0 || layer >= 4) {
-        return { ok: false, error: 'Layer must be between 0 and 3' };
+      if (!Number.isInteger(layer) || layer < 0 || layer >= 6) {
+        return { ok: false, error: 'Layer must be between 0 and 5' };
       }
       try {
         const res = await this.exchange(new Uint8Array([MP_HID_PREFIX, MP_CMD_SELECT_LAYER, layer]));
@@ -414,7 +426,7 @@ export class QmkViaBridge {
 
     if (request.cmd === 'set_rgb_config') {
       const cfg = request.rgbConfig;
-      if (!cfg || !Array.isArray(cfg.layerColors) || cfg.layerColors.length !== 4) {
+      if (!cfg || !Array.isArray(cfg.layerColors) || (cfg.layerColors.length !== 4 && cfg.layerColors.length !== 6)) {
         return { ok: false, error: 'Invalid RGB configuration payload' };
       }
       try {
@@ -438,6 +450,33 @@ export class QmkViaBridge {
             : 50;
         }
         await this.exchange(packet);
+        if (cfg.layerColors.length >= 6 && (this.status.layerCount ?? 6) > 4) {
+          const extPacket = new Uint8Array(14);
+          extPacket[0] = MP_HID_PREFIX;
+          extPacket[1] = MP_CMD_SET_RGB_EXT;
+          extPacket[2] = cfg.persist ? 1 : 0;
+          extPacket[3] = cfg.enabled ? 1 : 0;
+          for (let i = 4; i < 6; i++) {
+            const idx = i - 4;
+            const color = cfg.layerColors[i];
+            extPacket[4 + idx * 3 + 0] = Math.max(0, Math.min(255, Math.round(color.r)));
+            extPacket[4 + idx * 3 + 1] = Math.max(0, Math.min(255, Math.round(color.g)));
+            extPacket[4 + idx * 3 + 2] = Math.max(0, Math.min(255, Math.round(color.b)));
+            const mode = cfg.layerModes?.[i];
+            extPacket[10 + idx] = Number.isInteger(mode) && mode! >= 0 && mode! <= 3
+              ? mode!
+              : (cfg.enabled ? 1 : 0);
+            const speed = cfg.layerSpeeds?.[i];
+            extPacket[12 + idx] = Number.isFinite(speed)
+              ? Math.max(0, Math.min(100, Math.round(speed!)))
+              : 50;
+          }
+          try {
+            await this.exchange(extPacket);
+          } catch {
+            // Older 4-layer firmware ignores extended RGB packets.
+          }
+        }
         this.setStatus({ ...this.status, rgbConfig: cfg });
         return { ok: true, rgbConfig: cfg };
       } catch (error) {
@@ -891,12 +930,38 @@ export class QmkViaBridge {
     for (const listener of this.eventListeners) listener(event);
   }
 
+  private mergeExtendedRgbReport(rgbConfig: DeviceRgbConfig, ext: Uint8Array): void {
+    const defaultMode = rgbConfig.enabled ? 1 : 0;
+    const parseMode = (value: number | undefined) =>
+      value !== undefined && value <= 3 ? value : defaultMode;
+    const parseSpeed = (value: number | undefined) =>
+      value !== undefined && value <= 100 ? value : 50;
+    const fallbackColors = [
+      { r: 139, g: 92, b: 246 },
+      { r: 6, g: 182, b: 212 },
+    ];
+    for (let idx = 0; idx < 2; idx++) {
+      const layerIdx = 4 + idx;
+      rgbConfig.layerColors[layerIdx] = {
+        r: ext[2 + idx * 3 + 0] ?? fallbackColors[idx].r,
+        g: ext[2 + idx * 3 + 1] ?? fallbackColors[idx].g,
+        b: ext[2 + idx * 3 + 2] ?? fallbackColors[idx].b,
+      };
+      if (rgbConfig.layerModes) {
+        rgbConfig.layerModes[layerIdx] = parseMode(ext[8 + idx]);
+      }
+      if (rgbConfig.layerSpeeds) {
+        rgbConfig.layerSpeeds[layerIdx] = parseSpeed(ext[10 + idx]);
+      }
+    }
+  }
+
   private parseDeviceStateReport(res: Uint8Array): {
     deviceActiveLayer: number;
     activeProfileSlot: number;
     rgbConfig: DeviceRgbConfig;
   } {
-    const deviceActiveLayer = Math.min(3, Math.max(0, res[2] ?? 0));
+    const deviceActiveLayer = Math.min(5, Math.max(0, res[2] ?? 0));
     const activeProfileSlot = Math.min(3, Math.max(0, res[3] ?? 0));
     const enabled = (res[6] ?? 1) !== 0;
     const defaultMode = enabled ? 1 : 0;
@@ -912,18 +977,24 @@ export class QmkViaBridge {
         { r: res[10] ?? 16, g: res[11] ?? 185, b: res[12] ?? 129 },
         { r: res[13] ?? 245, g: res[14] ?? 158, b: res[15] ?? 11 },
         { r: res[16] ?? 225, g: res[17] ?? 29, b: res[18] ?? 72 },
+        { r: 139, g: 92, b: 246 },
+        { r: 6, g: 182, b: 212 },
       ],
       layerModes: [
         parseMode(res[19]),
         parseMode(res[20]),
         parseMode(res[21]),
         parseMode(res[22]),
+        defaultMode,
+        defaultMode,
       ],
       layerSpeeds: [
         parseSpeed(res[23]),
         parseSpeed(res[24]),
         parseSpeed(res[25]),
         parseSpeed(res[26]),
+        50,
+        50,
       ],
     };
     return { deviceActiveLayer, activeProfileSlot, rgbConfig };

@@ -246,7 +246,7 @@ export function normalizeAppSettings(value: unknown): AppSettings {
     autoSwitchFallbackLayer:
       typeof raw.autoSwitchFallbackLayer === 'number' &&
       raw.autoSwitchFallbackLayer >= -1 &&
-      raw.autoSwitchFallbackLayer <= 3
+      raw.autoSwitchFallbackLayer <= 5
         ? Math.round(raw.autoSwitchFallbackLayer)
         : DEFAULT_APP_SETTINGS.autoSwitchFallbackLayer,
     cheatSheetGlobalHotkeyEnabled: typeof raw.cheatSheetGlobalHotkeyEnabled === 'boolean'

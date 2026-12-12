@@ -108,11 +108,11 @@ describe('profile file import and export', () => {
     expect(() => parseProfileFile(JSON.stringify({ format: 'node-studio-profile', version: 9, profile })))
       .toThrow('version is not supported');
     expect(() => parseProfileFile(JSON.stringify({ ...profile, layers: [] })))
-      .toThrow('between 1 and 4 layers');
+      .toThrow('between 1 and 6 layers');
     expect(() => parseProfileFile(JSON.stringify({
       ...profile,
-      layers: [{}, {}, {}, {}, {}],
-    }))).toThrow('between 1 and 4 layers');
+      layers: [{}, {}, {}, {}, {}, {}, {}],
+    }))).toThrow('between 1 and 6 layers');
     expect(() => parseProfileFile(JSON.stringify({
       v: 1,
       profiles: [
