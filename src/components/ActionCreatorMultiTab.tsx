@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Search, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { openSupportLink } from '../appSettings';
@@ -42,28 +42,79 @@ export function ActionCreatorMultiTab({
   const [calibrationOpen, setCalibrationOpen] = useState(false);
   const [samples, setSamples] = useState<CalibrationSample[]>([]);
   const [isPressingPad, setIsPressingPad] = useState(false);
+  const [calibrationDeviceConnected, setCalibrationDeviceConnected] = useState(false);
   const pressStartRef = useRef<number | null>(null);
+  const pressedSlotRef = useRef<string | null>(null);
   const lastReleaseRef = useRef<number | null>(null);
 
   const calibrationSummary = computeRecommendedTappingTerm(samples);
 
-  const handlePadDown = () => {
-    const now = performance.now();
-    pressStartRef.current = now;
-    setIsPressingPad(true);
-  };
+  useEffect(() => {
+    if (!calibrationOpen) {
+      setIsPressingPad(false);
+      pressStartRef.current = null;
+      pressedSlotRef.current = null;
+      return;
+    }
 
-  const handlePadUp = () => {
-    if (pressStartRef.current === null) return;
-    const now = performance.now();
-    const pressDurationMs = Math.max(10, Math.round(now - pressStartRef.current));
-    const gapFromPreviousMs =
-      lastReleaseRef.current !== null ? Math.round(pressStartRef.current - lastReleaseRef.current) : undefined;
-    pressStartRef.current = null;
-    lastReleaseRef.current = now;
-    setIsPressingPad(false);
-    setSamples((prev) => [...prev.slice(-5), { pressDurationMs, gapFromPreviousMs }]);
-  };
+    const bridge = window.macropad;
+    if (!bridge) {
+      setCalibrationDeviceConnected(false);
+      return;
+    }
+
+    let active = true;
+    const unsubscribeStatus = bridge.onStatus((status) => {
+      setCalibrationDeviceConnected(status.state === 'connected');
+      if (status.state !== 'connected') {
+        pressStartRef.current = null;
+        pressedSlotRef.current = null;
+        setIsPressingPad(false);
+      }
+    });
+    void bridge.getStatus().then((status) => {
+      if (active) setCalibrationDeviceConnected(status.state === 'connected');
+    });
+
+    const unsubscribeEvent = bridge.onEvent((rawEvent) => {
+      if (!rawEvent || typeof rawEvent !== 'object') return;
+      const event = rawEvent as { type?: unknown; slotId?: unknown; pressed?: unknown };
+      if (
+        (event.type !== 'matrix_state' && event.type !== 'hardware_trigger') ||
+        typeof event.slotId !== 'string' ||
+        typeof event.pressed !== 'boolean'
+      ) return;
+
+      const now = performance.now();
+      if (event.pressed) {
+        if (pressedSlotRef.current !== null) return;
+        pressedSlotRef.current = event.slotId;
+        pressStartRef.current = now;
+        setIsPressingPad(true);
+        return;
+      }
+
+      if (pressedSlotRef.current !== event.slotId || pressStartRef.current === null) return;
+      const pressDurationMs = Math.max(10, Math.round(now - pressStartRef.current));
+      const gapFromPreviousMs = lastReleaseRef.current !== null
+        ? Math.max(0, Math.round(pressStartRef.current - lastReleaseRef.current))
+        : undefined;
+      pressStartRef.current = null;
+      pressedSlotRef.current = null;
+      lastReleaseRef.current = now;
+      setIsPressingPad(false);
+      setSamples((previous) => [...previous.slice(-5), { pressDurationMs, gapFromPreviousMs }]);
+    });
+
+    return () => {
+      active = false;
+      unsubscribeEvent();
+      unsubscribeStatus();
+      pressStartRef.current = null;
+      pressedSlotRef.current = null;
+      setIsPressingPad(false);
+    };
+  }, [calibrationOpen]);
 
   return (
         <div className="flex-1 flex flex-col">
@@ -92,6 +143,7 @@ export function ActionCreatorMultiTab({
 
                   <div className="flex items-center gap-[5px] relative">
                     <button
+                      aria-expanded={isDropdownOpen}
                       onClick={() => {
                         if (isDropdownOpen) {
                           setActiveGestureDropdown(null);
@@ -100,7 +152,7 @@ export function ActionCreatorMultiTab({
                           setGestureKeySearch('');
                         }
                       }}
-                      className={`w-[126px] h-[25px] rounded-full bg-white px-[11px] flex items-center justify-between text-[10px] text-[#555555] shadow-[0_1px_2px_rgba(0,0,0,0.03)] border transition-colors cursor-pointer ${
+                      className={`multi-action-assign ${isDropdownOpen ? 'multi-action-assign-active' : ''} w-[126px] h-[25px] rounded-full bg-white px-[11px] flex items-center justify-between text-[10px] text-[#555555] shadow-[0_1px_2px_rgba(0,0,0,0.03)] border transition-colors cursor-pointer ${
                         isDropdownOpen
                           ? 'border-[#0051ff]'
                           : 'border-transparent hover:border-[#0051ff]'
@@ -258,7 +310,7 @@ export function ActionCreatorMultiTab({
               <button
                 type="button"
                 onClick={() => setCalibrationOpen((open) => !open)}
-                className={`h-[25px] px-[10px] rounded-full text-[10px] font-medium transition-colors cursor-pointer ${
+                className={`multi-action-calibrate ${calibrationOpen ? 'multi-action-calibrate-active' : ''} h-[25px] px-[10px] rounded-full text-[10px] font-medium transition-colors cursor-pointer ${
                   calibrationOpen
                     ? 'bg-[#0051ff] text-white'
                     : 'bg-white text-[#555555] hover:text-black shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
@@ -266,7 +318,7 @@ export function ActionCreatorMultiTab({
               >
                 {calibrationOpen ? 'Hide tester' : 'Calibrate'}
               </button>
-              <div className="h-[25px] rounded-full bg-white px-[11px] flex items-center gap-[4px] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+              <div className="multi-action-term h-[25px] rounded-full bg-white px-[11px] flex items-center gap-[4px] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                 <input
                   type="text"
                   inputMode="numeric"
@@ -291,7 +343,7 @@ export function ActionCreatorMultiTab({
                 transition={{ duration: 0.16 }}
                 className="overflow-hidden mb-[12px] shrink-0"
               >
-                <div className="rounded-[16px] border border-[#dcdcdc] bg-white/80 p-[12px] flex flex-col gap-[8px]">
+                <div className="multi-action-calibration rounded-[16px] border border-[#dcdcdc] bg-white/80 p-[12px] flex flex-col gap-[8px]">
                   <div className="flex items-center justify-between gap-[6px]">
                     <span className="text-[10.5px] font-semibold text-[#444444]">
                       Timing calibration
@@ -305,7 +357,7 @@ export function ActionCreatorMultiTab({
                             setTappingTermMs(String(preset.ms));
                             showToast(`Tapping term set to ${preset.ms} ms (${preset.label})`);
                           }}
-                          className={`h-[22px] px-[8px] rounded-full text-[9.5px] font-medium transition-colors cursor-pointer ${
+                          className={`calibration-preset ${tappingTermMs === String(preset.ms) ? 'calibration-preset-active' : ''} h-[22px] px-[8px] rounded-full text-[9.5px] font-medium transition-colors cursor-pointer ${
                             tappingTermMs === String(preset.ms)
                               ? 'bg-[#0051ff] text-white'
                               : 'bg-[#f0f0f0] text-[#555555] hover:bg-[#e5e5e5]'
@@ -317,24 +369,21 @@ export function ActionCreatorMultiTab({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onPointerDown={handlePadDown}
-                    onPointerUp={handlePadUp}
-                    onPointerCancel={() => {
-                      pressStartRef.current = null;
-                      setIsPressingPad(false);
-                    }}
-                    className={`w-full h-[46px] rounded-[12px] border text-[11px] font-medium transition-all select-none cursor-pointer ${
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className={`calibration-pad ${isPressingPad ? 'calibration-pad-active' : ''} w-full h-[46px] rounded-[12px] border text-[11px] font-medium transition-all select-none flex items-center justify-center ${
                       isPressingPad
                         ? 'bg-[#0051ff] border-[#0051ff] text-white scale-[0.99]'
-                        : 'bg-[#f4f4f5] border-[#dfdfdf] text-[#444444] hover:bg-[#ebebed]'
+                        : 'bg-[#f4f4f5] border-[#dfdfdf] text-[#444444]'
                     }`}
                   >
                     {isPressingPad
-                      ? 'Release…'
-                      : 'Tap or double-tap here at your natural speed'}
-                  </button>
+                      ? 'Release the key…'
+                      : calibrationDeviceConnected
+                        ? 'Press and release any key on your macropad'
+                        : 'Connect your macropad to calibrate'}
+                  </div>
 
                   {samples.length > 0 && (
                     <div className="flex items-center justify-between gap-[8px] text-[10px] text-[#555555]">
@@ -394,3 +443,4 @@ export function ActionCreatorMultiTab({
         </div>
   );
 }
+
