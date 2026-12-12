@@ -374,7 +374,8 @@ export function createHardwareTriggerController(
   showToast: (message: string) => void,
   host: SimulationActionHost,
   timerHost?: MultiActionTimerHost,
-  onProfileChange?: (index: number) => boolean | void
+  onProfileChange?: (index: number) => boolean | void,
+  getDefaultTiming?: () => { tappingTermMs: number; holdThresholdMs: number } | undefined
 ): HardwareTriggerController {
   const pendingActions = new Map<string, SimulationAction>();
   const gestureEngine = new MultiActionGestureEngine((resolved) => {
@@ -405,9 +406,20 @@ export function createHardwareTriggerController(
       if (multiConfig) {
         pendingActions.set(slotId, action);
         if (pressed) {
-          const termMs = multiConfig.tappingTermMs ?? DEFAULT_TAPPING_TERM_MS;
-          const holdMs = Math.max(termMs + 80, DEFAULT_HOLD_THRESHOLD_MS);
-          gestureEngine.handleKeyDown(slotId, { ...multiConfig, holdThresholdMs: holdMs });
+          const calibrated = getDefaultTiming?.();
+          const baseTermMs = multiConfig.tappingTermMs ?? DEFAULT_TAPPING_TERM_MS;
+          const termMs =
+            calibrated && baseTermMs === DEFAULT_TAPPING_TERM_MS
+              ? calibrated.tappingTermMs
+              : baseTermMs;
+          const holdMs = calibrated
+            ? Math.max(termMs + 80, calibrated.holdThresholdMs)
+            : Math.max(termMs + 80, DEFAULT_HOLD_THRESHOLD_MS);
+          gestureEngine.handleKeyDown(slotId, {
+            ...multiConfig,
+            tappingTermMs: termMs,
+            holdThresholdMs: holdMs,
+          });
         } else {
           gestureEngine.handleKeyUp(slotId);
         }

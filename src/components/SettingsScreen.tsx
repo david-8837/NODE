@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React, { useRef, useState, type MutableRefObject } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { runInkBleedThemeTransition } from '../inkBleedTransition';
 import type { QmkViaStatus } from '../qmkViaBridge';
 import type { AppProfileMappingRule } from '../activeWindow';
-import type {
-  AppSettingKey,
-  InstalledApplication,
-  SettingsCapabilities,
-  SupportLinkKey,
+import {
+  DEFAULT_MULTI_ACTION_CALIBRATION,
+  type AppSettingKey,
+  type InstalledApplication,
+  type MultiActionCalibrationSettings,
+  type SettingsCapabilities,
+  type SupportLinkKey,
 } from '../appSettings';
 import { SettingsSwitch } from './SettingsSwitch';
+import { CalibrationSettingsCard } from './CalibrationSettingsCard';
 import { WarningTriangleIcon } from './UiIcons';
 import {
   AppRulePicker,
@@ -43,9 +46,13 @@ export interface SettingsScreenProps {
   loadInstalledApplications?: () => Promise<unknown>;
   lastDetectedAppName?: string;
   firmwareAutoFlashPending?: boolean;
+  multiActionCalibration?: MultiActionCalibrationSettings;
+  calibrationEventHandlerRef?: MutableRefObject<
+    ((slotId: string, pressed: boolean) => void) | null
+  >;
   handleAppSettingChange: (
     key: AppSettingKey,
-    value: boolean | string | number | AppProfileMappingRule[]
+    value: boolean | string | number | AppProfileMappingRule[] | MultiActionCalibrationSettings
   ) => Promise<void> | void;
   handleToggleCheatSheet?: () => void;
   handleOpenSupportLink: (key: SupportLinkKey, label: string) => Promise<void> | void;
@@ -82,6 +89,8 @@ export function SettingsScreen({
   loadInstalledApplications,
   lastDetectedAppName,
   firmwareAutoFlashPending = false,
+  multiActionCalibration = DEFAULT_MULTI_ACTION_CALIBRATION,
+  calibrationEventHandlerRef: externalCalibrationHandlerRef,
   handleAppSettingChange,
   handleToggleCheatSheet,
   handleOpenSupportLink,
@@ -95,6 +104,8 @@ export function SettingsScreen({
   const [newRuleTitle, setNewRuleTitle] = useState('');
   const [newRuleProfile, setNewRuleProfile] = useState('');
   const [newRuleLayer, setNewRuleLayer] = useState<string>('keep');
+  const fallbackCalibrationHandlerRef = useRef<((slotId: string, pressed: boolean) => void) | null>(null);
+  const calibrationEventHandlerRef = externalCalibrationHandlerRef ?? fallbackCalibrationHandlerRef;
   const [rulesDrawerOverflowVisible, setRulesDrawerOverflowVisible] = useState(autoSwitchProfile);
 
   const profileNames = profileOptions.map((p) => p.name);
@@ -617,6 +628,15 @@ export function SettingsScreen({
                 </button>
               </div>
             </div>
+
+            <CalibrationSettingsCard
+              calibration={multiActionCalibration}
+              deviceConnected={deviceStatus.state === 'connected'}
+              deviceName={deviceStatus.device}
+              deviceActiveLayer={deviceStatus.deviceActiveLayer ?? 0}
+              calibrationEventHandlerRef={calibrationEventHandlerRef}
+              onChange={(next) => void handleAppSettingChange('multiActionCalibration', next)}
+            />
           </div>
         </div>
         </div>

@@ -839,6 +839,10 @@ export default function App() {
     document.body.style.backgroundColor = appSettings.darkMode ? '#121214' : '#efefef';
   }, [appSettings.darkMode]);
 
+  const multiActionCalibrationRef = useRef(appSettings.multiActionCalibration);
+  multiActionCalibrationRef.current = appSettings.multiActionCalibration;
+  const calibrationEventHandlerRef = useRef<((slotId: string, pressed: boolean) => void) | null>(null);
+
   const { getRotaryStepCount } = useHardwareTelemetry({
     profiles,
     activeProfileIndex,
@@ -860,6 +864,8 @@ export default function App() {
     lastSyncedConfigKeyRef,
     syncedCheatProfilesRef,
     cheatSheetTriggersRef,
+    multiActionCalibrationRef,
+    calibrationEventHandlerRef,
     hydrateRgbFromDevice,
     applyHardwareLayer,
     requestHardwareLayer,
@@ -1762,6 +1768,7 @@ export default function App() {
     setActiveGestureDropdown,
     setGestureKeySearch,
     setExpandedGestureSection,
+    defaultTappingTermMs: appSettings.multiActionCalibration?.tappingTermMs ?? 200,
     smartSubTab,
     setSmartSubTab,
     smartTextValue,
@@ -2297,6 +2304,8 @@ export default function App() {
           loadInstalledApplications={loadInstalledApplications}
           lastDetectedAppName={lastDetectedWindow?.processName}
           firmwareAutoFlashPending={firmwareAutoFlashPending}
+          multiActionCalibration={appSettings.multiActionCalibration}
+          calibrationEventHandlerRef={calibrationEventHandlerRef}
           handleAppSettingChange={handleAppSettingChange}
           handleToggleCheatSheet={handleToggleCheatSheet}
           handleOpenSupportLink={handleOpenSupportLink}

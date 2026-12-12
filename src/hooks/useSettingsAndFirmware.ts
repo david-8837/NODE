@@ -3,6 +3,7 @@ import {
   createAppSettingsTools,
   type AppSettingKey,
   type AppSettings,
+  type MultiActionCalibrationSettings,
   type SettingsCapabilities,
   type SupportLinkKey,
 } from '../appSettings';
@@ -35,7 +36,7 @@ export function useSettingsAndFirmware({
 
   const handleAppSettingChange = async (
     key: AppSettingKey,
-    value: boolean | string | number | AppProfileMappingRule[]
+    value: boolean | string | number | AppProfileMappingRule[] | MultiActionCalibrationSettings
   ) => {
     const tools = window.nodeStudioAppSettings ?? createAppSettingsTools(window);
     const result = await tools.set(key, value);

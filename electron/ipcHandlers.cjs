@@ -232,6 +232,10 @@ function registerIpcHandlers({
       if (typeof value !== 'string' || !value.trim()) return { ok: false, error: 'Invalid hotkey string' };
     } else if (key === 'rotaryStepMultiplier') {
       if (typeof value !== 'number' || value < 1 || value > 5) return { ok: false, error: 'Invalid rotary multiplier' };
+    } else if (key === 'multiActionCalibration') {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return { ok: false, error: 'Invalid calibration payload' };
+      }
     } else if (typeof value !== 'boolean') {
       return { ok: false, error: 'Invalid app setting' };
     }

@@ -41,6 +41,13 @@ export interface UseHardwareTelemetryOptions {
     handle: (slotId: string, pressed: boolean, binding?: string) => boolean;
     cancel: () => void;
   } | null>;
+  multiActionCalibrationRef?: MutableRefObject<{
+    tappingTermMs: number;
+    holdThresholdMs: number;
+  }>;
+  calibrationEventHandlerRef?: MutableRefObject<
+    ((slotId: string, pressed: boolean) => void) | null
+  >;
   hydrateRgbFromDevice: (rgbConfig: DeviceRgbConfig) => void;
   applyHardwareLayer: (layerIndex: number) => void;
   requestHardwareLayer: (layerIndex: number) => Promise<boolean> | Promise<void> | void;
@@ -69,6 +76,8 @@ export function useHardwareTelemetry({
   lastSyncedConfigKeyRef,
   syncedCheatProfilesRef,
   cheatSheetTriggersRef,
+  multiActionCalibrationRef,
+  calibrationEventHandlerRef,
   hydrateRgbFromDevice,
   applyHardwareLayer,
   requestHardwareLayer,
@@ -117,7 +126,8 @@ export function useHardwareTelemetry({
       (targetProfile) => {
         if (!profiles[targetProfile]) return false;
         selectProfileInApp(targetProfile, profiles[targetProfile].layers.length);
-      }
+      },
+      () => multiActionCalibrationRef?.current
     );
 
     const flashHardwareSlot = (slotId: string, pressed: boolean) => {
@@ -166,6 +176,13 @@ export function useHardwareTelemetry({
       if (rawEvent.type === 'matrix_state') {
         const mat = rawEvent as unknown as HardwareMatrixEvent;
         flashHardwareSlot(mat.slotId, mat.pressed);
+        if (
+          calibrationEventHandlerRef?.current &&
+          mat.slotId !== 'cw' &&
+          mat.slotId !== 'ccw'
+        ) {
+          calibrationEventHandlerRef.current(mat.slotId, mat.pressed);
+        }
         return;
       }
       if (rawEvent.type === 'rgb_state') {
@@ -214,6 +231,14 @@ export function useHardwareTelemetry({
       if (rawEvent.type === 'hardware_trigger') {
         const trig = rawEvent as unknown as HardwareTriggerEvent;
         flashHardwareSlot(trig.slotId, trig.pressed);
+        if (
+          calibrationEventHandlerRef?.current &&
+          trig.slotId !== 'cw' &&
+          trig.slotId !== 'ccw'
+        ) {
+          calibrationEventHandlerRef.current(trig.slotId, trig.pressed);
+          return;
+        }
         if (!trig.pressed && cheatSheetTriggersRef.current?.handle(trig.slotId, false)) {
           return;
         }

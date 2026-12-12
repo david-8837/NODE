@@ -16,6 +16,14 @@ const DEFAULT_APP_SETTINGS = Object.freeze({
   rotaryAcceleration: true,
   darkMode: false,
   rgbDimOnScreenLock: true,
+  multiActionCalibration: Object.freeze({
+    tapDurationMs: null,
+    doubleTapGapMs: null,
+    tapAndHoldGapMs: null,
+    holdDurationMs: null,
+    tappingTermMs: 200,
+    holdThresholdMs: 280,
+  }),
 });
 
 const APP_SETTING_KEYS = new Set(Object.keys(DEFAULT_APP_SETTINGS));
@@ -65,6 +73,25 @@ function createAppSettingsStore({ app, dialog, shell }) {
           stored.autoSwitchFallbackLayer <= 5
         ) {
           settings.autoSwitchFallbackLayer = Math.round(stored.autoSwitchFallbackLayer);
+        }
+        if (stored.multiActionCalibration && typeof stored.multiActionCalibration === 'object' && !Array.isArray(stored.multiActionCalibration)) {
+          const cal = stored.multiActionCalibration;
+          const normOpt = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 10 && v <= 2000 ? Math.round(v) : null);
+          const tappingTermMs = typeof cal.tappingTermMs === 'number' && Number.isFinite(cal.tappingTermMs)
+            ? Math.min(450, Math.max(120, Math.round(cal.tappingTermMs)))
+            : 200;
+          const minHold = Math.max(220, tappingTermMs + 80);
+          const holdThresholdMs = typeof cal.holdThresholdMs === 'number' && Number.isFinite(cal.holdThresholdMs)
+            ? Math.min(800, Math.max(minHold, Math.round(cal.holdThresholdMs)))
+            : Math.max(280, minHold);
+          settings.multiActionCalibration = {
+            tapDurationMs: normOpt(cal.tapDurationMs),
+            doubleTapGapMs: normOpt(cal.doubleTapGapMs),
+            tapAndHoldGapMs: normOpt(cal.tapAndHoldGapMs),
+            holdDurationMs: normOpt(cal.holdDurationMs),
+            tappingTermMs,
+            holdThresholdMs,
+          };
         }
       }
     } catch {}

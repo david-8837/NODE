@@ -35,6 +35,7 @@ export interface UseActionCreatorOptions {
   setActiveGestureDropdown: Dispatch<SetStateAction<MultiGestureKey | null>>;
   setGestureKeySearch: Dispatch<SetStateAction<string>>;
   setExpandedGestureSection: Dispatch<SetStateAction<string | null>>;
+  defaultTappingTermMs?: number;
   smartSubTab: SmartActionSubTab;
   setSmartSubTab: Dispatch<SetStateAction<SmartActionSubTab>>;
   smartTextValue: string;
@@ -86,6 +87,7 @@ export function useActionCreator({
   setActiveGestureDropdown,
   setGestureKeySearch,
   setExpandedGestureSection,
+  defaultTappingTermMs = 200,
   smartSubTab,
   setSmartSubTab,
   smartTextValue,
@@ -235,7 +237,7 @@ export function useActionCreator({
           onHold: '',
           tapHold: '',
         });
-        setTappingTermMs('200');
+        setTappingTermMs(String(defaultTappingTermMs));
       } else if (tab === 'Smart-A') {
         setNewCustomName('My Smart action');
         setSmartSubTab('Text');

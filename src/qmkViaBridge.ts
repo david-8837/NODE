@@ -74,6 +74,10 @@ export class QmkViaBridge {
   private lastMatrixSeq: number | null = null;
   private status: QmkViaStatus;
   private cachedKeymapSnapshot: ViaKeymapSnapshot | null = null;
+  private calibrationBackup: {
+    layer: number;
+    slots: Array<{ row: number; col: number; originalKeycode: number; triggerKeycode: number }>;
+  } | null = null;
   private statusListeners = new Set<(status: QmkViaStatus) => void>();
   private eventListeners = new Set<(event: unknown) => void>();
 
@@ -171,6 +175,7 @@ export class QmkViaBridge {
     this.device = null;
     this.layerCount = 0;
     this.cachedKeymapSnapshot = null;
+    this.calibrationBackup = null;
     this.lastTriggerSeq = null;
     this.lastMatrixSeq = null;
     this.pending?.reject(new Error('The QMK/VIA device disconnected'));
@@ -286,6 +291,7 @@ export class QmkViaBridge {
     this.device = null;
     this.layerCount = 0;
     this.cachedKeymapSnapshot = null;
+    this.calibrationBackup = null;
     this.lastTriggerSeq = null;
     this.lastMatrixSeq = null;
     this.pending?.reject(new Error('The QMK/VIA device was disconnected by the user'));
@@ -314,6 +320,8 @@ export class QmkViaBridge {
     rgbConfig?: DeviceRgbConfig;
     /** Target layer for select_layer (0-based). */
     layer?: number;
+    /** Whether calibration key-lock mode is enabled. */
+    enabled?: boolean;
   }): Promise<BridgeResult> {
     if (
       ![
@@ -325,6 +333,7 @@ export class QmkViaBridge {
         'get_device_state',
         'set_rgb_config',
         'select_layer',
+        'set_calibration_mode',
         'enter_bootloader',
       ].includes(request?.cmd ?? '')
     ) {
@@ -401,6 +410,7 @@ export class QmkViaBridge {
         const activeProfileSlot = Math.min(3, Math.max(0, res[2] ?? slot));
         const deviceActiveLayer = Math.min(5, Math.max(0, res[3] ?? (this.status.deviceActiveLayer ?? 0)));
         this.cachedKeymapSnapshot = null;
+        this.calibrationBackup = null;
         this.setStatus({ ...this.status, activeProfileSlot, deviceActiveLayer });
         return { ok: true, activeProfileSlot, deviceActiveLayer };
       } catch (error) {
@@ -422,6 +432,7 @@ export class QmkViaBridge {
         const activeProfileSlot = Math.min(3, Math.max(0, res[2] ?? slot));
         const deviceActiveLayer = Math.min(5, Math.max(0, res[3] ?? (this.status.deviceActiveLayer ?? 0)));
         this.cachedKeymapSnapshot = null;
+        this.calibrationBackup = null;
         this.setStatus({ ...this.status, activeProfileSlot, deviceActiveLayer });
         return { ok: true, activeProfileSlot, deviceActiveLayer };
       } catch (error) {
@@ -489,6 +500,64 @@ export class QmkViaBridge {
       }
     }
 
+    if (request.cmd === 'set_calibration_mode') {
+      try {
+        if (request.enabled) {
+          const maxLayer = Math.max(1, this.layerCount || (this.status.layerCount ?? 6)) - 1;
+          const targetLayer = Math.max(
+            0,
+            Math.min(
+              maxLayer,
+              Number.isInteger(request.layer) ? request.layer! : (this.status.deviceActiveLayer ?? 0)
+            )
+          );
+          if (this.calibrationBackup && this.calibrationBackup.layer !== targetLayer) {
+            for (const entry of this.calibrationBackup.slots) {
+              if (entry.originalKeycode !== entry.triggerKeycode) {
+                await this.setKeycode(this.calibrationBackup.layer, entry.row, entry.col, entry.originalKeycode);
+              }
+            }
+            this.calibrationBackup = null;
+          }
+          if (!this.calibrationBackup) {
+            const cachedLayer = this.cachedKeymapSnapshot?.layers[targetLayer];
+            const slots: Array<{ row: number; col: number; originalKeycode: number; triggerKeycode: number }> = [];
+            for (let i = 0; i < KEY_SLOTS.length; i++) {
+              const [slotName, row, col] = KEY_SLOTS[i];
+              const originalKeycode = cachedLayer
+                ? cachedLayer.keys[slotName]
+                : await this.readKeycode(targetLayer, row, col);
+              const triggerKeycode = MP_TRIG_BASE | ((targetLayer & 0x07) << 4) | i;
+              slots.push({ row, col, originalKeycode, triggerKeycode });
+              if (originalKeycode !== triggerKeycode) {
+                await this.setKeycode(targetLayer, row, col, triggerKeycode);
+              }
+            }
+            const pressOrig = cachedLayer
+              ? cachedLayer.enc.press
+              : await this.readKeycode(targetLayer, 3, 0);
+            const pressTrig = MP_TRIG_BASE | ((targetLayer & 0x07) << 4) | 10;
+            slots.push({ row: 3, col: 0, originalKeycode: pressOrig, triggerKeycode: pressTrig });
+            if (pressOrig !== pressTrig) {
+              await this.setKeycode(targetLayer, 3, 0, pressTrig);
+            }
+            this.calibrationBackup = { layer: targetLayer, slots };
+          }
+        } else if (this.calibrationBackup) {
+          const backup = this.calibrationBackup;
+          this.calibrationBackup = null;
+          for (const entry of backup.slots) {
+            if (entry.originalKeycode !== entry.triggerKeycode) {
+              await this.setKeycode(backup.layer, entry.row, entry.col, entry.originalKeycode);
+            }
+          }
+        }
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error: this.errorMessage(error) };
+      }
+    }
+
     if (request.cmd === 'get_config' || request.cmd === 'restore_config') {
       try {
         const layerCount = await this.readLayerCount();
@@ -525,6 +594,7 @@ export class QmkViaBridge {
     }
 
     const warnings: string[] = [];
+    this.calibrationBackup = null;
     try {
       const reportedLayers = this.layerCount > 0 ? this.layerCount : await this.readLayerCount();
       const configuredLayers = request.config.layers.length;

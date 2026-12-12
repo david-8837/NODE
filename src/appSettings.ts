@@ -7,6 +7,24 @@ export const LATEST_FIRMWARE_RELEASE_API =
 export const FIRMWARE_BUILD_WORKFLOW_URL =
   'https://github.com/david-8837/NODE/actions/workflows/qmk-build.yml';
 
+export interface MultiActionCalibrationSettings {
+  tapDurationMs: number | null;
+  doubleTapGapMs: number | null;
+  tapAndHoldGapMs: number | null;
+  holdDurationMs: number | null;
+  tappingTermMs: number;
+  holdThresholdMs: number;
+}
+
+export const DEFAULT_MULTI_ACTION_CALIBRATION: Readonly<MultiActionCalibrationSettings> = Object.freeze({
+  tapDurationMs: null,
+  doubleTapGapMs: null,
+  tapAndHoldGapMs: null,
+  holdDurationMs: null,
+  tappingTermMs: 200,
+  holdThresholdMs: 280,
+});
+
 export interface AppSettings {
   launchAtStartup: boolean;
   startHiddenInTray: boolean;
@@ -22,6 +40,7 @@ export interface AppSettings {
   rotaryAcceleration: boolean;
   darkMode: boolean;
   rgbDimOnScreenLock: boolean;
+  multiActionCalibration: MultiActionCalibrationSettings;
 }
 
 export type AppSettingKey = keyof AppSettings;
@@ -50,6 +69,7 @@ export const DEFAULT_APP_SETTINGS: Readonly<AppSettings> = Object.freeze({
   rotaryAcceleration: true,
   darkMode: false,
   rgbDimOnScreenLock: true,
+  multiActionCalibration: DEFAULT_MULTI_ACTION_CALIBRATION,
 });
 
 export const WEBSITE_BASE_URL = 'https://david-8837.github.io/NODE';
@@ -158,7 +178,7 @@ export interface ElectronApi {
   getAppSettings?: () => Promise<NativeSettingsResult>;
   setAppSetting?: (
     key: AppSettingKey,
-    value: boolean | string | number | import('./activeWindow').AppProfileMappingRule[]
+    value: boolean | string | number | import('./activeWindow').AppProfileMappingRule[] | MultiActionCalibrationSettings
   ) => Promise<NativeSettingsResult>;
   registerCheatSheetHotkey?: (options: {
     enabled: boolean;
@@ -196,7 +216,7 @@ export interface AppSettingsTools {
   getDesktop: () => Promise<NativeSettingsResult | null>;
   set: (
     key: AppSettingKey,
-    value: boolean | string | number | AppProfileMappingRule[]
+    value: boolean | string | number | AppProfileMappingRule[] | MultiActionCalibrationSettings
   ) => Promise<NativeSettingsResult>;
   openSupport: (link: SupportLinkKey | string) => Promise<AppOperationResult>;
   checkFirmware: () => Promise<FirmwareCheckResult>;
@@ -214,6 +234,33 @@ type SettingsHost = Window & typeof globalThis;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function normalizeOptionalMs(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 10 && value <= 2000
+    ? Math.round(value)
+    : null;
+}
+
+export function normalizeMultiActionCalibration(value: unknown): MultiActionCalibrationSettings {
+  const raw = isRecord(value) ? value : {};
+  const tappingTermMs =
+    typeof raw.tappingTermMs === 'number' && Number.isFinite(raw.tappingTermMs)
+      ? Math.min(450, Math.max(120, Math.round(raw.tappingTermMs)))
+      : DEFAULT_MULTI_ACTION_CALIBRATION.tappingTermMs;
+  const minHold = Math.max(220, tappingTermMs + 80);
+  const holdThresholdMs =
+    typeof raw.holdThresholdMs === 'number' && Number.isFinite(raw.holdThresholdMs)
+      ? Math.min(800, Math.max(minHold, Math.round(raw.holdThresholdMs)))
+      : Math.max(DEFAULT_MULTI_ACTION_CALIBRATION.holdThresholdMs, minHold);
+  return {
+    tapDurationMs: normalizeOptionalMs(raw.tapDurationMs),
+    doubleTapGapMs: normalizeOptionalMs(raw.doubleTapGapMs),
+    tapAndHoldGapMs: normalizeOptionalMs(raw.tapAndHoldGapMs),
+    holdDurationMs: normalizeOptionalMs(raw.holdDurationMs),
+    tappingTermMs,
+    holdThresholdMs,
+  };
 }
 
 export function normalizeAppSettings(value: unknown): AppSettings {
@@ -273,6 +320,7 @@ export function normalizeAppSettings(value: unknown): AppSettings {
       typeof raw.rgbDimOnScreenLock === 'boolean'
         ? raw.rgbDimOnScreenLock
         : DEFAULT_APP_SETTINGS.rgbDimOnScreenLock,
+    multiActionCalibration: normalizeMultiActionCalibration(raw.multiActionCalibration),
   };
 }
 

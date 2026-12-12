@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeCalibrationFromGestures,
   computeRecommendedTappingTerm,
   MAX_TAPPING_TERM_MS,
   MIN_TAPPING_TERM_MS,
@@ -36,5 +37,29 @@ describe('Multi-Action timing calibration helper', () => {
 
   it('exposes Fast, Balanced, and Relaxed presets', () => {
     expect(TAPPING_TERM_PRESETS.map((p) => p.ms)).toEqual([150, 200, 280]);
+  });
+
+  it('computes personalized tappingTermMs and holdThresholdMs from individual gesture measurements', () => {
+    const result = computeCalibrationFromGestures({
+      tapDurationMs: 110,
+      doubleTapGapMs: 175,
+      tapAndHoldGapMs: 190,
+      holdDurationMs: 420,
+    });
+    // max(110+55=165, 175+45=220, 190+45=235) -> 235
+    expect(result.tappingTermMs).toBe(235);
+    // holdDurationMs - 40 = 380, which is >= tappingTermMs + 80 (315)
+    expect(result.holdThresholdMs).toBe(380);
+  });
+
+  it('keeps holdThresholdMs safely above tappingTermMs even for short holds', () => {
+    const result = computeCalibrationFromGestures({
+      tapDurationMs: 180,
+      doubleTapGapMs: null,
+      tapAndHoldGapMs: null,
+      holdDurationMs: 250,
+    });
+    expect(result.tappingTermMs).toBe(235);
+    expect(result.holdThresholdMs).toBe(315);
   });
 });

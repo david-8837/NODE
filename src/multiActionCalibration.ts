@@ -56,3 +56,47 @@ export function computeRecommendedTappingTerm(samples: CalibrationSample[]): {
     maxDoubleTapGapMs: maxDoubleTapGapMs !== null ? Math.round(maxDoubleTapGapMs) : null,
   };
 }
+
+export type CalibrationGestureMode = 'tap' | 'doubleTap' | 'tapAndHold' | 'hold';
+
+export interface GestureCalibrationMeasurements {
+  tapDurationMs: number | null;
+  doubleTapGapMs: number | null;
+  tapAndHoldGapMs: number | null;
+  holdDurationMs: number | null;
+}
+
+export function computeCalibrationFromGestures(
+  measurements: GestureCalibrationMeasurements
+): {
+  tappingTermMs: number;
+  holdThresholdMs: number;
+} {
+  const fromTap =
+    typeof measurements.tapDurationMs === 'number' && measurements.tapDurationMs > 0
+      ? measurements.tapDurationMs + 55
+      : 0;
+  const fromDoubleTap =
+    typeof measurements.doubleTapGapMs === 'number' && measurements.doubleTapGapMs > 0
+      ? measurements.doubleTapGapMs + 45
+      : 0;
+  const fromTapHold =
+    typeof measurements.tapAndHoldGapMs === 'number' && measurements.tapAndHoldGapMs > 0
+      ? measurements.tapAndHoldGapMs + 45
+      : 0;
+
+  const hasTermSample = fromTap > 0 || fromDoubleTap > 0 || fromTapHold > 0;
+  const tappingTermMs = hasTermSample
+    ? Math.min(MAX_TAPPING_TERM_MS, Math.max(MIN_TAPPING_TERM_MS, roundToNearest5(Math.max(fromTap, fromDoubleTap, fromTapHold))))
+    : 200;
+
+  const minHoldMs = Math.max(220, tappingTermMs + 80);
+  const measuredHold =
+    typeof measurements.holdDurationMs === 'number' && measurements.holdDurationMs > 0
+      ? measurements.holdDurationMs - 40
+      : 0;
+  const rawHoldMs = measuredHold > 0 ? Math.max(minHoldMs, roundToNearest5(measuredHold)) : Math.max(280, minHoldMs);
+  const holdThresholdMs = Math.min(800, Math.max(minHoldMs, rawHoldMs));
+
+  return { tappingTermMs, holdThresholdMs };
+}
