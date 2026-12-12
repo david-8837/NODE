@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 const require = createRequire(import.meta.url);
 const {
   createDesktopActionExecutor,
+  createWindowsInputAdapter,
   normalizePayload,
   parseCommandLine,
   resolveCommandInvocation,
@@ -11,7 +12,7 @@ const {
   parseSequenceSteps,
   parseShortcutToVK,
   resolveApplicationShortcutPath,
-  POWERSHELL_WORKER_SCRIPT,
+  BRIGHTNESS_WMI_SCRIPT,
   MAX_SEQUENCE_DURATION_MS,
 } = require('../electron/desktopExecution.cjs');
 
@@ -127,13 +128,13 @@ describe('shared desktop action executor', () => {
   });
 
   it('steps Windows display brightness by ten percent in either direction and clamps to 0–100', () => {
-    const brightnessFunction = POWERSHELL_WORKER_SCRIPT.match(/function Set-DisplayBrightness[\s\S]*?\n}/)?.[0] ?? '';
-
-    expect(brightnessFunction).toContain('$step = 10');
-    expect(brightnessFunction).toContain('$target = [Math]::Min(100, $current + $step)');
-    expect(brightnessFunction).toContain('$target = [Math]::Max(0, $current - $step)');
-    expect(brightnessFunction).toContain('if ($target -eq $current) { continue }');
-    expect(brightnessFunction).not.toContain('$levels');
+    expect(BRIGHTNESS_WMI_SCRIPT).toContain('$step = 10');
+    expect(BRIGHTNESS_WMI_SCRIPT).toContain('$target = [Math]::Min(100, $current + $step)');
+    expect(BRIGHTNESS_WMI_SCRIPT).toContain('$target = [Math]::Max(0, $current - $step)');
+    expect(BRIGHTNESS_WMI_SCRIPT).toContain('if ($target -eq $current) { continue }');
+    expect(BRIGHTNESS_WMI_SCRIPT).toContain('WmiMonitorBrightnessMethods');
+    expect(BRIGHTNESS_WMI_SCRIPT).toContain('WmiSetBrightness');
+    expect(BRIGHTNESS_WMI_SCRIPT).not.toContain('$levels');
   });
 
   it('refuses all execution until Simulation is enabled, and cancels held input when disabled', async () => {
@@ -272,16 +273,30 @@ describe('shared desktop action executor', () => {
     expect(() => parseCommandLine('"unclosed', 'win32')).toThrow(/unmatched quote/i);
   });
 
-  it('has a cancellable asynchronous stdin reader and releases keys on worker errors', () => {
-    expect(POWERSHELL_WORKER_SCRIPT).toContain('NodeStudioInputReader');
-    expect(POWERSHELL_WORKER_SCRIPT).not.toContain('.Peek()');
-    expect(POWERSHELL_WORKER_SCRIPT).toContain('SendInput');
-    expect(POWERSHELL_WORKER_SCRIPT).toContain('Release-AllKeys');
-    expect(POWERSHELL_WORKER_SCRIPT).toContain('OperationCanceledException');
-    expect(POWERSHELL_WORKER_SCRIPT).toContain('WmiMonitorBrightnessMethods');
-    expect(POWERSHELL_WORKER_SCRIPT).toContain('WmiSetBrightness');
-    expect(POWERSHELL_WORKER_SCRIPT).toContain("$opKind -eq 'brightness'");
-    expect(POWERSHELL_WORKER_SCRIPT).not.toContain('keybd_event');
+  it('uses in-process koffi SendInput and releases held keys on adapter cancellation', async () => {
+    const sendCalls: Array<{ nInputs: number; inputs: Array<{ u: { ki: { wVk: number; dwFlags: number } } }> }> = [];
+    const adapter = createWindowsInputAdapter({
+      platform: 'win32',
+      loadKoffi: () => ({
+        struct: () => ({}),
+        union: () => ({}),
+        sizeof: () => 40,
+        load: () => ({
+          func: () => (nInputs: number, inputs: typeof sendCalls[number]['inputs']) => {
+            sendCalls.push({ nInputs, inputs });
+            return nInputs;
+          },
+        }),
+      }),
+    });
+    await adapter.sendOperations([
+      { kind: 'keys', events: [{ vk: 0x41, mode: 'down', extended: false }], delayAfterMs: 0 },
+    ]);
+    await adapter.cancelAll();
+    expect(sendCalls).toHaveLength(2);
+    expect(sendCalls[1].inputs[0].u.ki.wVk).toBe(0x41);
+    expect(sendCalls[1].inputs[0].u.ki.dwFlags & 0x0002).toBe(0x0002);
+    await adapter.close();
   });
 });
 

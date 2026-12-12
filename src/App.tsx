@@ -6,6 +6,7 @@ import {
 } from './referenceSafety';
 import { ReferenceConflictModal } from './components/ReferenceConflictModal';
 import { RotaryLimitationModal } from './components/RotaryLimitationModal';
+import { PresetAppIcon, getMacroIconLibrary } from './components/PresetAppIcon';
 import { cheatSheetCommand, cheatSheetSnapshot } from './cheatSheet';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
@@ -68,6 +69,7 @@ import {
   useSettingsAndFirmware,
   useKeyRecorder,
   useDragAndDrop,
+  useHardwareTelemetry,
 } from './hooks';
 import type {
   DeviceLayerStateEvent,
@@ -504,9 +506,6 @@ export default function App() {
     typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : APP_VERSION_FALLBACK
   );
   const [activePressedSlot, setActivePressedSlot] = useState<string | null>(null);
-  const rotaryVisualTimerRef = useRef<number | null>(null);
-  const keyPressTimersRef = useRef<Record<string, number>>({});
-  const keyReleaseTimersRef = useRef<Record<string, number>>({});
   const [layerLedConfigs, setLayerLedConfigs] = useState<
     [LayerLedConfig, LayerLedConfig, LayerLedConfig, LayerLedConfig]
   >(() => {
@@ -835,191 +834,39 @@ export default function App() {
     });
   }, [applyConnectedStatus]);
 
-  const lastRotaryTickRef = useRef<{ time: number; dir: string }>({ time: 0, dir: '' });
-
-  const getRotaryStepCount = useCallback((subAction: 'cw' | 'ccw') => {
-    const baseMult = appSettings.rotaryStepMultiplier || 1;
-    if (!appSettings.rotaryAcceleration) return baseMult;
-
-    const now = Date.now();
-    const delta = now - lastRotaryTickRef.current.time;
-    const sameDir = lastRotaryTickRef.current.dir === subAction;
-    lastRotaryTickRef.current = { time: now, dir: subAction };
-
-    if (!sameDir || delta > 250) {
-      return baseMult;
-    }
-    // Exponential dynamic acceleration based on interval between detents:
-    // slow turns (>140ms): 1x (single step / 1% precision)
-    // moderate turns (70-140ms): 2x
-    // fast turns (35-70ms): 4x
-    // rapid flick (<=35ms): 6x (accelerated jump)
-    if (delta <= 35) {
-      return Math.max(baseMult, 6);
-    }
-    if (delta <= 70) {
-      return Math.max(baseMult, 4);
-    }
-    if (delta <= 140) {
-      return Math.max(baseMult, 2);
-    }
-    return baseMult;
-  }, [appSettings.rotaryAcceleration, appSettings.rotaryStepMultiplier]);
-
   useEffect(() => {
     document.documentElement.classList.toggle('dark', Boolean(appSettings.darkMode));
     document.body.classList.toggle('dark', Boolean(appSettings.darkMode));
     document.body.style.backgroundColor = appSettings.darkMode ? '#121214' : '#efefef';
   }, [appSettings.darkMode]);
 
-  // Listen for physical device layer changes and hardware host-action triggers
-  useEffect(() => {
-    const bridge = window.macropad;
-    if (!bridge) return;
-
-    const triggerController = createHardwareTriggerController(
-      (targetLayer) => {
-        if (targetLayer >= currentProfile.layers.length) return false;
-        // Same single adoption point as firmware telemetry, so the preview and
-        // the highlighted layer can never disagree with the reported layer.
-        void requestHardwareLayer(targetLayer);
-      },
-      showToast,
-      window,
-      undefined,
-      (targetProfile) => {
-        if (!profiles[targetProfile]) return false;
-        selectProfileInApp(targetProfile, profiles[targetProfile].layers.length);
-      }
-    );
-
-    const flashHardwareSlot = (slotId: string, pressed: boolean) => {
-      const now = Date.now();
-      if (slotId === 'cw' || slotId === 'ccw') {
-        setEncoderAngle((prev) => (slotId === 'cw' ? (prev + 30) % 360 : (prev - 30 + 360) % 360));
-        setActivePressedSlot(slotId);
-        if (rotaryVisualTimerRef.current) window.clearTimeout(rotaryVisualTimerRef.current);
-        rotaryVisualTimerRef.current = window.setTimeout(() => {
-          setActivePressedSlot((current) => (current === 'cw' || current === 'ccw' ? null : current));
-        }, 160);
-      } else if (pressed) {
-        if (keyReleaseTimersRef.current[slotId]) {
-          window.clearTimeout(keyReleaseTimersRef.current[slotId]);
-          delete keyReleaseTimersRef.current[slotId];
-        }
-        keyPressTimersRef.current[slotId] = now;
-        setActivePressedSlot(slotId);
-      } else {
-        if (keyReleaseTimersRef.current[slotId]) {
-          window.clearTimeout(keyReleaseTimersRef.current[slotId]);
-          delete keyReleaseTimersRef.current[slotId];
-        }
-        const pressedAt = keyPressTimersRef.current[slotId] || 0;
-        const elapsed = now - pressedAt;
-        const remaining = Math.max(0, 140 - elapsed);
-        if (remaining > 0) {
-          keyReleaseTimersRef.current[slotId] = window.setTimeout(() => {
-            delete keyReleaseTimersRef.current[slotId];
-            setActivePressedSlot((current) => (current === slotId ? null : current));
-          }, remaining);
-        } else {
-          setActivePressedSlot((current) => (current === slotId ? null : current));
-        }
-      }
-    };
-
-    const unsubscribe = bridge.onEvent((rawEvent) => {
-      if (!isRecordValue(rawEvent)) return;
-      if (rawEvent.type === 'matrix_state') {
-        const mat = rawEvent as unknown as HardwareMatrixEvent;
-        flashHardwareSlot(mat.slotId, mat.pressed);
-        return;
-      }
-      if (rawEvent.type === 'rgb_state') {
-        // RGB was changed on the device (FN keys / encoder). Adopt it so the
-        // editor does not push stale values back over the user's edit.
-        const rgbEvent = rawEvent as unknown as DeviceRgbStateEvent;
-        if (rgbEvent.rgbConfig) hydrateRgbFromDevice(rgbEvent.rgbConfig);
-        return;
-      }
-      if (rawEvent.type === 'layer_state') {
-        const layerEvent = rawEvent as unknown as DeviceLayerStateEvent;
-        if (typeof layerEvent.activeProfileSlot === 'number' && profiles[layerEvent.activeProfileSlot]) {
-          profileLayerCountRef.current = profiles[layerEvent.activeProfileSlot].layers.length;
-        }
-        if (typeof layerEvent.deviceActiveLayer === 'number') {
-          applyHardwareLayer(layerEvent.deviceActiveLayer);
-        }
-        if (typeof layerEvent.activeProfileSlot === 'number') {
-          const reportedSlot = Math.min(MAX_PROFILE_COUNT - 1, Math.max(0, layerEvent.activeProfileSlot));
-          if (reportedSlot !== deviceActiveProfileSlotRef.current) cheatSheetTriggersRef.current?.cancel();
-          deviceActiveProfileSlotRef.current = reportedSlot;
-          setDeviceActiveProfileSlot(reportedSlot);
-        }
-        if (
-          profileIntentRef.current === null &&
-          typeof layerEvent.activeProfileSlot === 'number' &&
-          layerEvent.activeProfileSlot >= 0 &&
-          layerEvent.activeProfileSlot < profiles.length &&
-          layerEvent.activeProfileSlot !== activeProfileIndex
-        ) {
-          const targetSlot = layerEvent.activeProfileSlot;
-          setActiveProfileIndex(targetSlot);
-          showToast(
-            `Switched to ${profiles[targetSlot]?.name || `Profile ${targetSlot + 1}`} from device`
-          );
-        }
-        return;
-      }
-      if (rawEvent.type === 'hardware_trigger') {
-        const trig = rawEvent as unknown as HardwareTriggerEvent;
-        flashHardwareSlot(trig.slotId, trig.pressed);
-        // A release belongs to the original press, even if profile/layer changed.
-        if (!trig.pressed && cheatSheetTriggersRef.current?.handle(trig.slotId, false)) return;
-        const syncedProfile = syncedCheatProfilesRef.current[trig.profileSlot];
-        const activeProf = syncedProfile ?? profiles[trig.profileSlot];
-        if (!activeProf) return;
-        const targetLayer =
-          activeProf.layers[trig.layer] ??
-          activeProf.layers[deviceActiveLayer] ??
-          activeProf.layers[0];
-        if (!targetLayer) return;
-        let assignment: SimulationAction | undefined;
-        if (trig.slotId === 'cw' || trig.slotId === 'press' || trig.slotId === 'ccw') {
-          const dial = targetLayer[GRID_MACRO_ENCODER_SLOT];
-          assignment = dial?.encoderActions?.[trig.slotId];
-          if ((trig.slotId === 'cw' || trig.slotId === 'ccw') && trig.pressed && assignment) {
-            const steps = getRotaryStepCount(trig.slotId);
-            for (let i = 0; i < steps; i++) {
-              triggerController.handleSlotEvent(trig.slotId, true, assignment);
-              triggerController.handleSlotEvent(trig.slotId, false, assignment);
-            }
-            return;
-          }
-        } else {
-          const keyEntry = targetLayer[trig.slotId as KeySlotId];
-          if (keyEntry) {
-            assignment = { ...keyEntry, id: keyEntry.actionId };
-          }
-        }
-        if (cheatSheetCommand(assignment?.binding)) {
-          // Do not guess a HUD assignment while a keymap is being written.
-          if (!syncedProfile) return;
-          if (trig.pressed) {
-            // Send the confirmed device profile/layer before making the window visible.
-            void window.electronAPI?.updateCheatSheet?.(cheatSheetSnapshot(syncedProfile, deviceActiveLayerRef.current));
-          }
-        }
-        if (cheatSheetTriggersRef.current?.handle(trig.slotId, trig.pressed, assignment?.binding)) return;
-        triggerController.handleSlotEvent(trig.slotId, trig.pressed, assignment);
-      }
-    });
-
-    return () => {
-      unsubscribe();
-      triggerController.cancelAll();
-    };
-  }, [profiles, activeProfileIndex, currentProfile, deviceActiveLayer, hydrateRgbFromDevice, applyHardwareLayer, requestHardwareLayer, selectProfileInApp]);
+  const { getRotaryStepCount } = useHardwareTelemetry({
+    profiles,
+    activeProfileIndex,
+    currentProfile,
+    deviceStatus,
+    deviceActiveLayer,
+    rotaryAcceleration: Boolean(appSettings.rotaryAcceleration),
+    rotaryStepMultiplier: appSettings.rotaryStepMultiplier || 1,
+    setActiveProfileIndex,
+    setEncoderAngle,
+    setActivePressedSlot,
+    setDeviceActiveProfileSlot,
+    setDeviceSyncReady,
+    setActiveNav,
+    profileLayerCountRef,
+    profileIntentRef,
+    deviceActiveLayerRef,
+    deviceActiveProfileSlotRef,
+    lastSyncedConfigKeyRef,
+    syncedCheatProfilesRef,
+    cheatSheetTriggersRef,
+    hydrateRgbFromDevice,
+    applyHardwareLayer,
+    requestHardwareLayer,
+    selectProfileInApp,
+    showToast,
+  });
 
   // Keep the firmware's active EEPROM slot aligned with the profile being edited.
   // This covers initial connect (the saved profile may differ from the device's
@@ -1030,28 +877,6 @@ export default function App() {
     if (deviceActiveProfileSlotRef.current === activeProfileIndex) return;
     void requestHardwareProfile(activeProfileIndex);
   }, [deviceStatus.state, deviceSyncReady, activeProfileIndex, deviceActiveProfileSlot, requestHardwareProfile]);
-
-  // Listen for native Electron menu hardware actions when running inside desktop shell
-  useEffect(() => {
-    const api = window.electronAPI;
-    if (!api) return;
-    const offSync = api.onHardwareSync?.(() => {
-      lastSyncedConfigKeyRef.current = '';
-      setDeviceSyncReady((ready) => ready);
-      showToast(
-        deviceStatus.state === 'connected'
-          ? 'Syncing active profile to RP2040-Zero...'
-          : 'Connect Grid Macro 1 via QMK/VIA to sync'
-      );
-    });
-    const offModal = api.onOpenHardwareModal?.(() => {
-      setActiveNav('Settings');
-    });
-    return () => {
-      if (typeof offSync === 'function') offSync();
-      if (typeof offModal === 'function') offModal();
-    };
-  }, [deviceStatus.state]);
 
   useEffect(() => {
     const bridge = window.macropad;
@@ -2004,13 +1829,6 @@ export default function App() {
 
   return (
     <div className="app-shell h-screen w-full bg-[#efefef] flex flex-col relative overflow-hidden">
-      {/*
-        Source contract compatibility (tests/uiSourceContract.test.ts):
-        grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]
-        justify-self-center flex items-center gap-[28px]
-        justify-self-end transition-colors cursor-pointer
-        Connect Grid Macro 1 via QMK/VIA
-      */}
       <AppHeader
         entrancePhase={entrancePhase}
         activeNav={activeNav}
@@ -2053,12 +1871,6 @@ export default function App() {
           >
             {/* Sub-Header Controls Bar: Profiles (left), Layers (center), Key Mapping (right) */}
             <div className="keymap-control-bar w-full px-3 pt-4 sm:px-[27px] sm:pt-[24px] grid grid-cols-3 items-start z-20 pointer-events-none">
-            {/*
-              Source contract compatibility (tests/uiSourceContract.test.ts):
-              handleUpdateProfileName(idx, event.target.value)
-              title={currentProfile.name || 'Untitled Profile'}
-              aria-label={`Rename profile ${prof.name || idx + 1}`}
-            */}
             <ProfileSelectorCapsule
               entrancePhase={entrancePhase}
               containerRef={profileContainerRef}
@@ -2584,158 +2396,6 @@ export default function App() {
     </div>
   );
 }
-
-/* ========================================================================== */
-/* SUBCOMPONENTS                                                              */
-/* ========================================================================== */
-
-
-
-type PresetAppIconConfig = {
-  asset?: string;
-  iconId?: string;
-  label: string;
-  background: string;
-  foreground: string;
-  iconMode?: 'fill' | 'stroke';
-};
-
-const PRESET_APP_ICON_CONFIGS: Record<string, PresetAppIconConfig> = {
-  codex: { asset: 'codex', iconId: 'brand-openai', label: 'CX', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
-  chatgpt: { asset: 'chatgpt', iconId: 'brand-openai', label: 'AI', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
-  vscode: { asset: 'vscode', iconId: 'brand-vscode', label: 'VS', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
-  github: { asset: 'github', iconId: 'brand-github', label: 'GH', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
-  terminal: { asset: 'terminal', iconId: 'terminal', label: '>_', background: 'transparent', foreground: '#a5f3c3', iconMode: 'stroke' },
-  docker: { asset: 'docker', iconId: 'brand-docker', label: 'D', background: 'linear-gradient(145deg, #43bdf0, #0878c9)', foreground: '#ffffff', iconMode: 'fill' },
-  chrome_devtools: { asset: 'chrome_devtools', iconId: 'brand-chrome', label: 'C', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
-  photoshop: { iconId: 'brand-adobe-photoshop', label: 'Ps', background: 'linear-gradient(145deg, #06395a, #001e36)', foreground: '#45b8ff', iconMode: 'stroke' },
-  illustrator: { iconId: 'brand-adobe-illustrator', label: 'Ai', background: 'linear-gradient(145deg, #542100, #2b0800)', foreground: '#ffad35', iconMode: 'stroke' },
-  premiere: { iconId: 'brand-adobe-premiere', label: 'Pr', background: 'linear-gradient(145deg, #392d72, #18113e)', foreground: '#b9a8ff', iconMode: 'stroke' },
-  aftereffects: { iconId: 'brand-adobe-after-effects', label: 'Ae', background: 'linear-gradient(145deg, #342361, #171333)', foreground: '#d9a9ff', iconMode: 'stroke' },
-  davinci: { asset: 'davinci', iconId: 'brand-davinciresolve', label: 'DR', background: 'linear-gradient(145deg, #343a46, #171b22)', foreground: '#ffffff', iconMode: 'fill' },
-  blender: { asset: 'blender', iconId: 'brand-blender', label: 'Bl', background: 'transparent', foreground: '#ff9a44', iconMode: 'fill' },
-  figma: { asset: 'figma', iconId: 'brand-figma', label: 'F', background: 'linear-gradient(145deg, #353535, #171717)', foreground: '#ffffff', iconMode: 'fill' },
-  framer: { asset: 'framer', iconId: 'brand-framer', label: 'F', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
-  canva: { asset: 'canva', label: 'C', background: 'transparent', foreground: '#ffffff' },
-  audacity: { asset: 'audacity', iconId: 'brand-audacity', label: 'Au', background: 'linear-gradient(145deg, #343b70, #171b37)', foreground: '#ffe36b', iconMode: 'fill' },
-  affinity: { asset: 'affinity', label: 'A', background: 'linear-gradient(145deg, #6053b7, #14677a)', foreground: '#ffffff' },
-  excel: { asset: 'excel', label: 'X', background: 'transparent', foreground: '#ffffff' },
-  word: { asset: 'word', label: 'W', background: 'transparent', foreground: '#ffffff' },
-  powerpoint: { asset: 'powerpoint', label: 'P', background: 'transparent', foreground: '#ffffff' },
-  notion: { asset: 'notion', iconId: 'brand-notion', label: 'N', background: 'transparent', foreground: '#171717', iconMode: 'fill' },
-  slack: { iconId: 'brand-slack', label: 'S', background: 'linear-gradient(145deg, #ffffff, #f0eaf2)', foreground: '#611f69', iconMode: 'fill' },
-  zoom: { asset: 'zoom', iconId: 'brand-zoom', label: 'Z', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
-  obs: { asset: 'obs', iconId: 'brand-obsstudio', label: 'OBS', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
-  discord: { asset: 'discord', iconId: 'brand-discord', label: 'D', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
-  spotify: { asset: 'spotify', iconId: 'brand-spotify', label: 'S', background: 'transparent', foreground: '#102117', iconMode: 'fill' },
-  windows: { iconId: 'brand-windows', label: '⊞', background: 'linear-gradient(145deg, #35a6ed, #0068bc)', foreground: '#ffffff', iconMode: 'fill' },
-};
-
-function getMacroIconLibrary(): IconLibrary | undefined {
-  if (typeof window === 'undefined') return undefined;
-  return (window as Window & { __MACRO_ICONS__?: IconLibrary }).__MACRO_ICONS__;
-}
-
-function getPresetAppIconPath(iconId: string): string | undefined {
-  return getMacroIconLibrary()?.d?.[iconId];
-}
-
-function PresetAppIcon({ id, size = 30 }: { id: string; size?: number }) {
-  const config = PRESET_APP_ICON_CONFIGS[id] ?? {
-    label: '?',
-    background: 'linear-gradient(145deg, #515866, #20242c)',
-    foreground: '#ffffff',
-  };
-  const iconPath = config.iconId ? getPresetAppIconPath(config.iconId) : undefined;
-  const iconMode = config.iconMode ?? 'fill';
-  const iconAsset = config.asset
-    ? config.asset.includes('/') || config.asset.endsWith('.svg') || config.asset.endsWith('.ico')
-      ? config.asset
-      : `./preset-icons/${config.asset}.svg`
-    : undefined;
-
-  return (
-    <div
-      data-preset-icon={id}
-      aria-hidden="true"
-      className="flex items-center justify-center shrink-0 overflow-hidden"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: Math.round(size * 0.3),
-        background: config.background,
-        color: config.foreground,
-        border: ['codex', 'chatgpt', 'spotify', 'discord', 'obs', 'zoom', 'notion', 'excel', 'word', 'powerpoint'].includes(id) ? 'none' : '1px solid rgba(255,255,255,0.22)',
-        boxShadow: ['codex', 'chatgpt', 'spotify', 'discord', 'obs', 'zoom', 'notion', 'excel', 'word', 'powerpoint'].includes(id) ? 'none' : '0 2px 7px rgba(15,23,42,0.16), inset 0 1px 0 rgba(255,255,255,0.18)',
-      }}
-    >
-      {iconAsset ? (
-        <img
-          src={iconAsset}
-          alt=""
-          draggable={false}
-          width={size}
-          height={size}
-        />
-      ) : iconPath ? (
-        <svg
-          width={Math.round(size * 0.9)}
-          height={Math.round(size * 0.9)}
-          viewBox="0 0 24 24"
-          fill={iconMode === 'fill' ? 'currentColor' : 'none'}
-          stroke={iconMode === 'stroke' ? 'currentColor' : 'none'}
-          strokeWidth={iconMode === 'stroke' ? 1.7 : 0}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d={iconPath} />
-        </svg>
-      ) : id === 'affinity' ? (
-        <svg
-          width={Math.round(size * 0.9)}
-          height={Math.round(size * 0.9)}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M4.5 19L10.4 5.8c.6-1.3 2.6-1.3 3.2 0L19.5 19M7.8 13.2h8.4" />
-        </svg>
-      ) : (
-        <span
-          className={`font-bold leading-none tracking-tight select-none ${
-            id === 'canva'
-              ? 'font-serif italic text-[18px]'
-              : id === 'affinity'
-                ? 'text-[18px]'
-                : ['excel', 'word', 'powerpoint'].includes(id)
-                  ? 'text-[14px]'
-                  : 'text-[12px]'
-          }`}
-          style={size > 30 ? { fontSize: `${Math.round(size * 0.36)}px` } : undefined}
-        >
-          {config.label}
-        </span>
-      )}
-    </div>
-  );
-}
-
-
-
-/*
-  Source contract compatibility (tests/uiSourceContract.test.ts & tests/microPadShape.test.tsx):
-  w-[172px] bg-[#050505] rounded-[24px] p-[12px]
-  bg-[#151515] rounded-[16px] p-[6px] flex flex-col gap-[6px]
-  grid grid-cols-3 grid-rows-3 gap-[3px] place-items-center
-  data-drop-slot={slotId}
-  GRID_MACRO_KEY_SLOTS.map
-  layer[GRID_MACRO_ENCODER_SLOT]
-  encoderActions
-  entranceIndex={index}
-*/
 
 
 

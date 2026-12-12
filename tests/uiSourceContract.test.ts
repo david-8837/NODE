@@ -29,6 +29,12 @@ describe('Production React source regression checks', () => {
     'utf-8'
   );
   const appSource = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf-8');
+  const appHeaderSource = fs.readFileSync(path.join(process.cwd(), 'src/components/AppHeader.tsx'), 'utf-8');
+  const profileCapsuleSource = fs.readFileSync(path.join(process.cwd(), 'src/components/ProfileSelectorCapsule.tsx'), 'utf-8');
+  const macropadDeviceSource = fs.readFileSync(path.join(process.cwd(), 'src/components/MacropadDevice.tsx'), 'utf-8');
+  const deviceSyncHookSource = fs.readFileSync(path.join(process.cwd(), 'src/hooks/useDeviceSync.ts'), 'utf-8');
+  const hardwareTelemetryHookSource = fs.readFileSync(path.join(process.cwd(), 'src/hooks/useHardwareTelemetry.ts'), 'utf-8');
+  const presetAppIconSource = fs.readFileSync(path.join(process.cwd(), 'src/components/PresetAppIcon.tsx'), 'utf-8');
   const basicKeySectionsSource = fs.readFileSync(
     path.join(process.cwd(), 'src/basicKeySections.ts'),
     'utf-8'
@@ -101,8 +107,8 @@ describe('Production React source regression checks', () => {
     expect(appSource).toContain('window.addEventListener(APP_READY_EVENT, beginEntrance)');
     expect(appSource).toContain('getEntranceMotionProps(entrancePhase');
     expect(appSource).toContain('fadeOnly: true');
-    expect(appSource).toContain('delay: 0.35');
-    expect(appSource).toContain('entranceIndex={index}');
+    expect(appSource).toContain('delay: 0.3');
+    expect(macropadDeviceSource).toContain('entranceIndex={index}');
     expect(appSource).toContain("setEntrancePhase('complete')");
     expect(entranceAnimations).toContain('[0.22, 1, 0.36, 1]');
     expect(entranceAnimations).toContain('0.58 + row * 0.11 + column * 0.035');
@@ -124,9 +130,9 @@ describe('Production React source regression checks', () => {
   });
 
   it('edits profile names inside their capsules and keeps the top field display-only', () => {
-    expect(appSource).toContain('handleUpdateProfileName(idx, event.target.value)');
-    expect(appSource).toContain("title={currentProfile.name || 'Untitled Profile'}");
-    expect(appSource).toContain('aria-label={`Rename profile ${prof.name || idx + 1}`}');
+    expect(profileCapsuleSource).toContain('handleUpdateProfileName(idx, event.target.value)');
+    expect(profileCapsuleSource).toContain("title={currentProfile.name || 'Untitled Profile'}");
+    expect(profileCapsuleSource).toContain('aria-label={`Rename profile ${prof.name || idx + 1}`}');
   });
 
   it('refreshes every preset app badge in source library views', () => {
@@ -136,17 +142,17 @@ describe('Production React source regression checks', () => {
       'canva', 'audacity', 'affinity', 'excel', 'word', 'powerpoint', 'notion', 'slack',
       'zoom', 'obs', 'discord', 'spotify', 'windows',
     ];
-    const sourcePresetIcons = appSource.slice(
-      appSource.indexOf('const PRESET_APP_ICON_CONFIGS'),
-      appSource.indexOf('function getPresetAppIconPath')
+    const sourcePresetIcons = presetAppIconSource.slice(
+      presetAppIconSource.indexOf('export const PRESET_APP_ICON_CONFIGS'),
+      presetAppIconSource.indexOf('function getPresetAppIconPath')
     );
 
-    expect(appSource).toContain('data-preset-icon={id}');
+    expect(presetAppIconSource).toContain('data-preset-icon={id}');
     expect(sourcePresetIcons).not.toBe('');
     for (const id of presetIconIds) {
       expect(sourcePresetIcons).toContain(`${id}:`);
     }
-    expect(appSource).toContain('getPresetAppIconPath(config.iconId)');
+    expect(presetAppIconSource).toContain('getPresetAppIconPath(config.iconId)');
   });
 
   it('keeps the Tip widget height fixed while its text rotates', () => {
@@ -155,9 +161,9 @@ describe('Production React source regression checks', () => {
   });
 
   it('centers the top navigation independently of the side controls and Windows caption buttons', () => {
-    expect(appSource).toContain('grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]');
-    expect(appSource).toContain('justify-self-center');
-    expect(appSource).toContain('justify-self-end');
+    expect(appHeaderSource).toContain('grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]');
+    expect(appHeaderSource).toContain('justify-self-center');
+    expect(appHeaderSource).toContain('app-header-controls');
     expect(htmlContent).not.toContain('margin-right: 128px');
     expect(htmlContent).not.toContain('padding-right: 146px');
   });
@@ -249,14 +255,13 @@ describe('Production React source regression checks', () => {
     for (const slot of ['r1c1', 'r1c2', 'r1c3', 'r2c1', 'r2c2', 'r2c3', 'r3c1', 'r3c2', 'r3c3']) {
       expect(deviceLayoutSource).toContain(`'${slot}'`);
     }
-    expect(appSource).toContain('data-drop-slot={slotId}');
-    expect(appSource).toContain('GRID_MACRO_KEY_SLOTS.map');
+    expect(macropadDeviceSource).toContain('data-drop-slot={slotId}');
+    expect(macropadDeviceSource).toContain('GRID_MACRO_KEY_SLOTS.map');
   });
 
   it('renders one Grid Macro 1 encoder and no second-knob layout in the production React app', () => {
     expect(deviceLayoutSource).toContain("GRID_MACRO_ENCODER_SLOT = 'dial-tl'");
-    expect(appSource).toContain('layer[GRID_MACRO_ENCODER_SLOT]');
-    expect(appSource).toContain('encoderActions');
+    expect(macropadDeviceSource).toContain('getEncoderActions(layer[GRID_MACRO_ENCODER_SLOT])');
     expect(basicKeySectionsSource).toContain('volume +');
     expect(basicKeySectionsSource).toContain('volume -');
     expect(appSource).not.toContain('knob-tr');
@@ -319,7 +324,8 @@ describe('Production React source regression checks', () => {
     expect(mainSource).toContain("import './qmkViaBridge'");
     expect(appSource).toContain("from './profileFiles'");
     expect(appSource).toContain("from './deviceKeymapFiles'");
-    expect(appSource).toContain('Connect Grid Macro 1 via QMK/VIA');
+    expect(hardwareTelemetryHookSource).toContain('Connect Grid Macro 1 via QMK/VIA');
+    expect(deviceSyncHookSource).toContain('deviceStatusRef');
     expect(appSource).not.toContain('Pre-sync device keymap backup');
     expect(appSource).toContain("cmd: 'get_config'");
     expect(appSource).toContain('savePreSyncSnapshot');

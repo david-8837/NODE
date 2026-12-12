@@ -44,7 +44,7 @@ const numberAttr = (element: Element, name: string) => Number(element.getAttribu
 
 describe('home-screen Micro Pad shape in grey/white artwork', () => {
   it('derives the tall enclosure and inset frame from the home-screen dimensions', () => {
-    const home = readFileSync(path.join(rootDir, 'src/App.tsx'), 'utf8');
+    const home = readFileSync(path.join(rootDir, 'src/components/MacropadDevice.tsx'), 'utf8');
     // MacropadDevice: 172px shell, 12px padding, 16px-radius inner plate, 6px
     // padding/gap, a 42px top row and three 42px key rows with 3px gaps.
     expect(home).toContain('w-[172px] bg-[#050505] rounded-[24px] p-[12px]');

@@ -18,8 +18,10 @@ const {
   parseSequenceSteps,
 } = require('./keyComboParser.cjs');
 const {
-  POWERSHELL_WORKER_SCRIPT,
+  BRIGHTNESS_WMI_SCRIPT,
+  buildUnicodeInputs,
   createWindowsInputAdapter,
+  splitGraphemeClusters,
 } = require('./windowsInputAdapter.cjs');
 const {
   SAFE_SHELL_COMMANDS,
@@ -424,6 +426,8 @@ module.exports = {
   resolveApplicationPath,
   resolveApplicationShortcutPath,
   validateUrl,
-  POWERSHELL_WORKER_SCRIPT,
+  BRIGHTNESS_WMI_SCRIPT,
+  buildUnicodeInputs,
+  splitGraphemeClusters,
   MAX_SEQUENCE_DURATION_MS,
 };
