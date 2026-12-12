@@ -22,13 +22,20 @@ test.describe('Settings Auto-Switch, Ink-Bleed Theme & Calibration E2E', () => {
         deviceActiveLayer: 0,
         activeProfileSlot: 0,
       };
+      const hardwareEventListeners = new Set<(event: unknown) => void>();
+      (window as unknown as { emitMacropadEvent: (event: unknown) => void }).emitMacropadEvent = (event) => {
+        for (const listener of hardwareEventListeners) listener(event);
+      };
       (window as unknown as { macropad: unknown }).macropad = {
         getStatus: () => Promise.resolve(statusObj),
         onStatus: (cb: (s: typeof statusObj) => void) => {
           cb(statusObj);
           return () => {};
         },
-        onEvent: () => () => {},
+        onEvent: (cb: (event: unknown) => void) => {
+          hardwareEventListeners.add(cb);
+          return () => hardwareEventListeners.delete(cb);
+        },
         getFile: async () => ({ ok: false }),
         putFile: async () => ({ ok: true }),
         request: async (req: { cmd: string }) => {
@@ -113,13 +120,26 @@ test.describe('Settings Auto-Switch, Ink-Bleed Theme & Calibration E2E', () => {
     await page.getByRole('button', { name: 'New Multiaction' }).click();
 
     await page.getByRole('button', { name: 'Calibrate' }).click();
-    const pad = page.getByRole('button', { name: /Tap or double-tap here/i });
-    await pad.click();
-    await page.waitForTimeout(80);
-    await pad.click();
+    const pad = page.locator('.calibration-pad');
+    await expect(pad).toContainText(/Press and release any key on your macropad/i);
+    await page.evaluate(async () => {
+      const emit = (window as unknown as {
+        emitMacropadEvent?: (event: unknown) => void;
+      }).emitMacropadEvent;
+      if (!emit) throw new Error('Macropad event mock is unavailable');
+      const tap = async () => {
+        emit({ type: 'matrix_state', slotId: 'r1c1', pressed: true });
+        await new Promise((resolve) => window.setTimeout(resolve, 80));
+        emit({ type: 'matrix_state', slotId: 'r1c1', pressed: false });
+        await new Promise((resolve) => window.setTimeout(resolve, 80));
+      };
+      await tap();
+      await tap();
+    });
 
     const applyBtn = page.getByRole('button', { name: /^Apply \d+ms$/ });
     await expect(applyBtn).toBeVisible();
     await applyBtn.click();
   });
 });
+
