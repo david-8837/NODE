@@ -17,13 +17,9 @@
 }
 
 * { box-sizing: border-box; }
-html { min-width: 320px; scroll-behavior: smooth; scroll-padding-top: 86px; scrollbar-width: thin; scrollbar-color: #a4a6ab transparent; }
+html { min-width: 320px; scroll-behavior: smooth; scroll-padding-top: 86px; scrollbar-width: none; }
 body { margin: 0; color: var(--ink); background: var(--paper); }
-html::-webkit-scrollbar, body::-webkit-scrollbar { width: 6px; height: 6px; }
-html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { background: transparent; }
-html::-webkit-scrollbar-button, body::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { border-radius: 999px; background: #a4a6ab; }
-html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover { background: #73767d; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
 a { color: inherit; text-decoration: none; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, a:focus-visible { outline: 3px solid rgba(7, 85, 249, .5); outline-offset: 4px; }
