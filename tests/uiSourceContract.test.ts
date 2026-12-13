@@ -137,7 +137,7 @@ describe('Production React source regression checks', () => {
 
   it('refreshes every preset app badge in source library views', () => {
     const presetIconIds = [
-      'chatgpt', 'vscode', 'github', 'terminal', 'docker', 'chrome_devtools', 'photoshop',
+      'chatgpt', 'vscode', 'antigravity', 'github', 'terminal', 'docker', 'chrome_devtools', 'photoshop',
       'illustrator', 'premiere', 'aftereffects', 'davinci', 'blender', 'figma', 'framer',
       'canva', 'audacity', 'affinity', 'excel', 'word', 'powerpoint', 'notion', 'slack',
       'zoom', 'obs', 'discord', 'spotify', 'youtube', 'windows',

@@ -4,17 +4,17 @@ import { GRID_MACRO_ENCODER_SLOT, GRID_MACRO_KEY_SLOTS } from '../src/deviceLayo
 import { PRESET_CATALOG } from '../src/presetCatalog';
 
 const expectedPresetIds = [
-  'vscode', 'github', 'terminal', 'docker', 'chrome_devtools', 'photoshop',
+  'vscode', 'antigravity', 'github', 'terminal', 'docker', 'chrome_devtools', 'photoshop',
   'illustrator', 'premiere', 'aftereffects', 'davinci', 'blender', 'figma',
   'framer', 'canva', 'audacity', 'affinity', 'excel', 'word', 'powerpoint',
   'notion', 'slack', 'zoom', 'obs', 'discord', 'spotify', 'youtube', 'windows', 'chatgpt', 'codex',
 ];
 
 describe('production preset catalog', () => {
-  it('preserves all 29 shipped presets with nine key assignments and three dial actions', () => {
+  it('preserves all 30 shipped presets with nine key assignments and three dial actions', () => {
     expect(PRESET_CATALOG.map(({ id }) => id)).toEqual(expectedPresetIds);
     const presets = buildPresetLibrary('win');
-    expect(presets).toHaveLength(29);
+    expect(presets).toHaveLength(30);
 
     for (const preset of presets) {
       expect(Object.keys(preset.layerKeymap).sort()).toEqual(

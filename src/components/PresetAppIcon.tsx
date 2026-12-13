@@ -14,6 +14,7 @@ export const PRESET_APP_ICON_CONFIGS: Record<string, PresetAppIconConfig> = {
   codex: { asset: 'codex', iconId: 'brand-openai', label: 'CX', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
   chatgpt: { asset: 'chatgpt', iconId: 'brand-openai', label: 'AI', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
   vscode: { asset: 'vscode', iconId: 'brand-vscode', label: 'VS', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
+  antigravity: { asset: 'antigravity', iconId: 'sparkles', label: 'AG', background: 'transparent', foreground: '#ffffff', iconMode: 'stroke' },
   github: { asset: 'github', iconId: 'brand-github', label: 'GH', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
   terminal: { asset: 'terminal', iconId: 'terminal', label: '>_', background: 'transparent', foreground: '#a5f3c3', iconMode: 'stroke' },
   docker: { asset: 'docker', iconId: 'brand-docker', label: 'D', background: 'linear-gradient(145deg, #43bdf0, #0878c9)', foreground: '#ffffff', iconMode: 'fill' },
@@ -76,8 +77,8 @@ export function PresetAppIcon({ id, size = 30 }: { id: string; size?: number }) 
         borderRadius: Math.round(size * 0.3),
         background: config.background,
         color: config.foreground,
-        border: ['codex', 'chatgpt', 'spotify', 'youtube', 'discord', 'obs', 'zoom', 'notion', 'excel', 'word', 'powerpoint'].includes(id) ? 'none' : '1px solid rgba(255,255,255,0.22)',
-        boxShadow: ['codex', 'chatgpt', 'spotify', 'youtube', 'discord', 'obs', 'zoom', 'notion', 'excel', 'word', 'powerpoint'].includes(id) ? 'none' : '0 2px 7px rgba(15,23,42,0.16), inset 0 1px 0 rgba(255,255,255,0.18)',
+        border: ['codex', 'chatgpt', 'antigravity', 'spotify', 'youtube', 'discord', 'obs', 'zoom', 'notion', 'excel', 'word', 'powerpoint'].includes(id) ? 'none' : '1px solid rgba(255,255,255,0.22)',
+        boxShadow: ['codex', 'chatgpt', 'antigravity', 'spotify', 'youtube', 'discord', 'obs', 'zoom', 'notion', 'excel', 'word', 'powerpoint'].includes(id) ? 'none' : '0 2px 7px rgba(15,23,42,0.16), inset 0 1px 0 rgba(255,255,255,0.18)',
       }}
     >
       {iconAsset ? (

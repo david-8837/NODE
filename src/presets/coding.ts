@@ -90,6 +90,94 @@ export const CODING_PRESETS: readonly PresetCatalogEntry[] = [
     }
   },
   {
+    "id": "antigravity",
+    "title": "Antigravity IDE",
+    "description": "AI-first coding flow: agent chat, inline edits, quick open, diff accept, and tab navigation on the dial.",
+    "author": "Node",
+    "hasPreview": true,
+    "color": "#3b82f6",
+    "keys": [
+      {
+        "name": "Agent Chat",
+        "keys": "Mod+L",
+        "description": "Opens or focuses the Antigravity AI agent chat panel.",
+        "iconId": "sparkles"
+      },
+      {
+        "name": "Inline Edit",
+        "keys": "Mod+I",
+        "description": "Triggers inline AI code generation or edit at the cursor.",
+        "iconId": "wand"
+      },
+      {
+        "name": "Palette",
+        "keys": "Mod+Shift+P",
+        "description": "Opens the command palette.",
+        "iconId": "command"
+      },
+      {
+        "name": "Quick Open",
+        "keys": "Mod+P",
+        "description": "Quickly opens any file in the workspace.",
+        "iconId": "file-search"
+      },
+      {
+        "name": "Search Files",
+        "keys": "Mod+Shift+F",
+        "description": "Searches across all project files.",
+        "iconId": "search"
+      },
+      {
+        "name": "Terminal",
+        "keys": "Ctrl+Tilde",
+        "description": "Toggles the integrated terminal.",
+        "iconId": "terminal-2",
+        "macKeys": "Ctrl+Tilde",
+        "winKeys": "Ctrl+Tilde"
+      },
+      {
+        "name": "Accept Diff",
+        "keys": "Mod+Enter",
+        "description": "Accepts the active AI suggestion or diff.",
+        "iconId": "check"
+      },
+      {
+        "name": "Split Editor",
+        "keys": "Mod+Backslash",
+        "description": "Splits the active editor pane.",
+        "iconId": "layout-columns"
+      },
+      {
+        "name": "Format Code",
+        "keys": "Shift+Alt+F",
+        "description": "Formats the current document.",
+        "iconId": "code"
+      }
+    ],
+    "dial": {
+      "cw": {
+        "name": "Next Tab",
+        "keys": "Ctrl+Page Down",
+        "description": "Switches to the next editor tab.",
+        "iconId": "player-skip-forward",
+        "macKeys": "Ctrl+Page Down"
+      },
+      "press": {
+        "name": "Close Tab",
+        "keys": "Mod+W",
+        "description": "Closes active editor tab.",
+        "iconId": "trash"
+      },
+      "ccw": {
+        "name": "Prev Tab",
+        "keys": "Ctrl+Page Up",
+        "description": "Switches to the previous editor tab.",
+        "iconId": "player-skip-back",
+        "macKeys": "Ctrl+Page Up"
+      }
+    }
+  },
+  {
     "id": "github",
     "title": "Git Terminal Workflow",
     "description": "Useful Git commands ready to type in a focused terminal. Review each command and press Enter to run.",
