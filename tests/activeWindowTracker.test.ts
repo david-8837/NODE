@@ -148,6 +148,24 @@ describe('electron/activeWindowTracker.cjs', () => {
       );
       expect(match).toBeNull();
     });
+
+    it('matches browser PWA rules with numbered shortcut suffixes like YouTube (1) against window titles', () => {
+      const customRules = [
+        {
+          id: 'rule-yt',
+          processPattern: 'YouTube (1)',
+          targetProfileName: 'Default Keys',
+          enabled: true,
+        },
+      ];
+      const match = matchProfileForApplication(
+        { processName: 'brave.exe', title: 'Home - YouTube' },
+        mockProfiles,
+        customRules
+      );
+      expect(match?.profileIndex).toBe(0);
+      expect(match?.matchType).toBe('custom_rule');
+    });
   });
 
   describe('createActiveWindowTracker', () => {

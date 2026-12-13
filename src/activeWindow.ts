@@ -64,10 +64,12 @@ export function matchProfileForApplication<T extends NamedProfile>(
       const ruleTitle = (rule.titlePattern || '').toLowerCase().trim();
       if (!ruleProc && !ruleTitle) continue;
 
+      const cleanRuleProc = ruleProc.replace(/\s*\(\d+\)$/, '').trim();
       const procMatches =
         !ruleProc ||
         proc.includes(ruleProc) ||
-        (!ruleProc.endsWith('.exe') && title.includes(ruleProc));
+        (!ruleProc.endsWith('.exe') &&
+          (title.includes(ruleProc) || (cleanRuleProc.length > 0 && title.includes(cleanRuleProc))));
       const titleMatches = !ruleTitle || title.includes(ruleTitle);
 
       if (procMatches && titleMatches) {
