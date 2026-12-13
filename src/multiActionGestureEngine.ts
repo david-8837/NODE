@@ -29,12 +29,14 @@ export const DEFAULT_TAPPING_TERM_MS = 200;
 export const DEFAULT_HOLD_THRESHOLD_MS = 280;
 export const MIN_TAPPING_TERM_MS = 50;
 export const MAX_TAPPING_TERM_MS = 2000;
+export const MIN_INTER_TAP_BOUNCE_MS = 45;
 
 interface SlotGestureState {
   phase: 'idle' | 'first_press' | 'wait_second_press' | 'second_press' | 'resolved_until_release';
   config: MultiActionGestureConfig;
   tappingTermMs: number;
   holdThresholdMs: number;
+  releasedAt?: number;
   timer: ReturnType<typeof globalThis.setTimeout> | null;
 }
 
@@ -57,8 +59,13 @@ export function hasConfiguredGesture(
 
 export class MultiActionGestureEngine {
   private readonly slots = new Map<string, SlotGestureState>();
+  private readonly bounceSuppressedSlots = new Set<string>();
   private readonly timerHost: MultiActionTimerHost;
   private readonly onGesture: (event: ResolvedGestureEvent) => void;
+
+  private now(): number {
+    return typeof this.timerHost.now === 'function' ? this.timerHost.now() : Date.now();
+  }
 
   public constructor(
     onGesture: (event: ResolvedGestureEvent) => void,
@@ -91,6 +98,11 @@ export class MultiActionGestureEngine {
   }
 
   public handleKeyDown(slotId: string, config: MultiActionGestureConfig): void {
+    const now = this.now();
+    if (this.bounceSuppressedSlots.has(slotId)) {
+      return;
+    }
+
     const tappingTermMs = clampTermMs(config.tappingTermMs, DEFAULT_TAPPING_TERM_MS);
     const holdThresholdMs = clampTermMs(
       config.holdThresholdMs ?? config.tappingTermMs,
@@ -110,6 +122,10 @@ export class MultiActionGestureEngine {
 
     // Second press within tapping term after first tap release
     if (existing && existing.phase === 'wait_second_press') {
+      if (existing.releasedAt !== undefined && now - existing.releasedAt < MIN_INTER_TAP_BOUNCE_MS) {
+        this.bounceSuppressedSlots.add(slotId);
+        return;
+      }
       this.clearSlotTimer(existing);
       const gestures = existing.config.gestures;
       const hasTapHold = hasConfiguredGesture(gestures, 'tapHold');
@@ -173,6 +189,12 @@ export class MultiActionGestureEngine {
   }
 
   public handleKeyUp(slotId: string): void {
+    const now = this.now();
+    if (this.bounceSuppressedSlots.has(slotId)) {
+      this.bounceSuppressedSlots.delete(slotId);
+      return;
+    }
+
     const state = this.slots.get(slotId);
     if (!state) return;
 
@@ -193,6 +215,7 @@ export class MultiActionGestureEngine {
       // wait tappingTermMs to see if a second press starts.
       if (hasDouble || hasTapHold) {
         state.phase = 'wait_second_press';
+        state.releasedAt = now;
         state.timer = this.timerHost.setTimeout(() => {
           state.timer = null;
           if (state.phase !== 'wait_second_press') return;
@@ -219,6 +242,7 @@ export class MultiActionGestureEngine {
   }
 
   public cancelSlot(slotId: string): void {
+    this.bounceSuppressedSlots.delete(slotId);
     const state = this.slots.get(slotId);
     if (!state) return;
     this.clearSlotTimer(state);
@@ -226,6 +250,7 @@ export class MultiActionGestureEngine {
   }
 
   public cancelAll(): void {
+    this.bounceSuppressedSlots.clear();
     for (const state of this.slots.values()) {
       this.clearSlotTimer(state);
     }

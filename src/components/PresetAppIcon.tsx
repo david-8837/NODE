@@ -38,6 +38,7 @@ export const PRESET_APP_ICON_CONFIGS: Record<string, PresetAppIconConfig> = {
   obs: { asset: 'obs', iconId: 'brand-obsstudio', label: 'OBS', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
   discord: { asset: 'discord', iconId: 'brand-discord', label: 'D', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
   spotify: { asset: 'spotify', iconId: 'brand-spotify', label: 'S', background: 'transparent', foreground: '#102117', iconMode: 'fill' },
+  youtube: { asset: 'youtube', iconId: 'brand-youtube', label: 'YT', background: 'transparent', foreground: '#ffffff', iconMode: 'fill' },
   windows: { iconId: 'brand-windows', label: '⊞', background: 'linear-gradient(145deg, #35a6ed, #0068bc)', foreground: '#ffffff', iconMode: 'fill' },
 };
 
@@ -75,8 +76,8 @@ export function PresetAppIcon({ id, size = 30 }: { id: string; size?: number }) 
         borderRadius: Math.round(size * 0.3),
         background: config.background,
         color: config.foreground,
-        border: ['codex', 'chatgpt', 'spotify', 'discord', 'obs', 'zoom', 'notion', 'excel', 'word', 'powerpoint'].includes(id) ? 'none' : '1px solid rgba(255,255,255,0.22)',
-        boxShadow: ['codex', 'chatgpt', 'spotify', 'discord', 'obs', 'zoom', 'notion', 'excel', 'word', 'powerpoint'].includes(id) ? 'none' : '0 2px 7px rgba(15,23,42,0.16), inset 0 1px 0 rgba(255,255,255,0.18)',
+        border: ['codex', 'chatgpt', 'spotify', 'youtube', 'discord', 'obs', 'zoom', 'notion', 'excel', 'word', 'powerpoint'].includes(id) ? 'none' : '1px solid rgba(255,255,255,0.22)',
+        boxShadow: ['codex', 'chatgpt', 'spotify', 'youtube', 'discord', 'obs', 'zoom', 'notion', 'excel', 'word', 'powerpoint'].includes(id) ? 'none' : '0 2px 7px rgba(15,23,42,0.16), inset 0 1px 0 rgba(255,255,255,0.18)',
       }}
     >
       {iconAsset ? (

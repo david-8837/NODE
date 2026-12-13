@@ -265,5 +265,89 @@ export const MEDIA_PRESETS: readonly PresetCatalogEntry[] = [
         "iconId": "volume-off"
       }
     }
+  },
+  {
+    "id": "youtube",
+    "title": "YouTube",
+    "description": "YouTube playback, seeking, captions, and view mode controls.",
+    "author": "Node",
+    "hasPreview": true,
+    "color": "#ff0000",
+    "keys": [
+      {
+        "name": "Prev Video",
+        "keys": "Shift+P",
+        "description": "Previous video in playlist or queue (Shift+P).",
+        "iconId": "player-track-prev"
+      },
+      {
+        "name": "Play / Pause",
+        "keys": "K",
+        "description": "Toggle play/pause (k).",
+        "iconId": "player-play"
+      },
+      {
+        "name": "Next Video",
+        "keys": "Shift+N",
+        "description": "Next video in playlist or queue (Shift+N).",
+        "iconId": "player-track-next"
+      },
+      {
+        "name": "Rewind 10s",
+        "keys": "J",
+        "description": "Rewind 10 seconds (j).",
+        "iconId": "rewind-backward-10"
+      },
+      {
+        "name": "Captions",
+        "keys": "C",
+        "description": "Toggle subtitles and closed captions on/off (c).",
+        "iconId": "subtitles"
+      },
+      {
+        "name": "Forward 10s",
+        "keys": "L",
+        "description": "Fast forward 10 seconds (l).",
+        "iconId": "rewind-forward-10"
+      },
+      {
+        "name": "Miniplayer",
+        "keys": "I",
+        "description": "Toggle miniplayer (i).",
+        "iconId": "picture-in-picture"
+      },
+      {
+        "name": "Theatre",
+        "keys": "T",
+        "description": "Toggle theatre mode (t).",
+        "iconId": "layout-columns"
+      },
+      {
+        "name": "Fullscreen",
+        "keys": "F",
+        "description": "Toggle full screen (f).",
+        "iconId": "maximize"
+      }
+    ],
+    "dial": {
+      "cw": {
+        "name": "Volume Up",
+        "keys": "Volume Up",
+        "description": "Increases volume.",
+        "iconId": "volume"
+      },
+      "press": {
+        "name": "Toggle Mute",
+        "keys": "M",
+        "description": "Toggle mute (m).",
+        "iconId": "volume-off"
+      },
+      "ccw": {
+        "name": "Volume Down",
+        "keys": "Volume Down",
+        "description": "Decreases volume.",
+        "iconId": "volume-off"
+      }
+    }
   }
 ];

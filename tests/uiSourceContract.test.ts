@@ -140,7 +140,7 @@ describe('Production React source regression checks', () => {
       'chatgpt', 'vscode', 'github', 'terminal', 'docker', 'chrome_devtools', 'photoshop',
       'illustrator', 'premiere', 'aftereffects', 'davinci', 'blender', 'figma', 'framer',
       'canva', 'audacity', 'affinity', 'excel', 'word', 'powerpoint', 'notion', 'slack',
-      'zoom', 'obs', 'discord', 'spotify', 'windows',
+      'zoom', 'obs', 'discord', 'spotify', 'youtube', 'windows',
     ];
     const sourcePresetIcons = presetAppIconSource.slice(
       presetAppIconSource.indexOf('export const PRESET_APP_ICON_CONFIGS'),

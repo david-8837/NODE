@@ -390,4 +390,31 @@ describe('Hardware Trigger Keycodes & Host Execution Integration', () => {
       })
     );
   });
+
+  it('ignores mechanical switch bounce (< 45ms after release) so a single tap does not misfire as doubleTap', () => {
+    vi.useFakeTimers();
+    const fired: string[] = [];
+    const engine = new MultiActionGestureEngine(
+      (event) => fired.push(event.gesture),
+      { setTimeout: (cb, ms) => setTimeout(cb, ms), clearTimeout: (id) => clearTimeout(id), now: () => Date.now() }
+    );
+    const config = { gestures: { onTap: 'A', doubleTap: 'B' }, tappingTermMs: 200 };
+
+    // Real tap: down then up after 80ms
+    engine.handleKeyDown('r1c1', config);
+    vi.advanceTimersByTime(80);
+    engine.handleKeyUp('r1c1');
+
+    // Contact bounce 15ms after release (< 45ms) must be suppressed
+    vi.advanceTimersByTime(15);
+    engine.handleKeyDown('r1c1', config);
+    vi.advanceTimersByTime(10);
+    engine.handleKeyUp('r1c1');
+    expect(fired).toEqual([]);
+
+    // After tappingTermMs elapses from first release, onTap fires cleanly (not doubleTap)
+    vi.advanceTimersByTime(200);
+    expect(fired).toEqual(['onTap']);
+    vi.useRealTimers();
+  });
 });
