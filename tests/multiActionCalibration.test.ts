@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   computeCalibrationFromGestures,
   computeRecommendedTappingTerm,
+  computeRobustGestureAverage,
   MAX_TAPPING_TERM_MS,
   MIN_TAPPING_TERM_MS,
   TAPPING_TERM_PRESETS,
@@ -61,5 +62,11 @@ describe('Multi-Action timing calibration helper', () => {
     });
     expect(result.tappingTermMs).toBe(235);
     expect(result.holdThresholdMs).toBe(315);
+  });
+
+  it('trims high/low outliers when 3+ samples are collected for a gesture', () => {
+    expect(computeRobustGestureAverage([])).toBeNull();
+    expect(computeRobustGestureAverage([90, 110])).toBe(100);
+    expect(computeRobustGestureAverage([55, 100, 105, 110, 280])).toBe(105);
   });
 });

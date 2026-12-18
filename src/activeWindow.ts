@@ -42,6 +42,39 @@ export const COMMON_APP_PATTERNS = [
   { match: /excel\.exe/i, keywords: ['excel', 'spreadsheet', 'office', 'data'] },
 ];
 
+export const PRESET_AUTO_SWITCH_PATTERNS: Record<string, string> = {
+  vscode: 'Code.exe',
+  antigravity: 'Antigravity',
+  chrome_devtools: 'chrome.exe',
+  terminal: 'WindowsTerminal.exe',
+  photoshop: 'Photoshop.exe',
+  illustrator: 'Illustrator.exe',
+  premiere: 'Premiere',
+  aftereffects: 'AfterFX.exe',
+  davinci: 'Resolve.exe',
+  blender: 'blender.exe',
+  figma: 'Figma',
+  framer: 'Framer',
+  canva: 'Canva',
+  audacity: 'audacity.exe',
+  affinity: 'Affinity',
+  excel: 'EXCEL.EXE',
+  word: 'WINWORD.EXE',
+  powerpoint: 'POWERPNT.EXE',
+  notion: 'Notion',
+  slack: 'slack.exe',
+  zoom: 'Zoom.exe',
+  obs: 'obs64.exe',
+  discord: 'Discord.exe',
+  spotify: 'Spotify.exe',
+  youtube: 'YouTube',
+  chatgpt: 'ChatGPT',
+};
+
+export function getPresetAutoSwitchPattern(presetId: string, presetTitle: string): string {
+  return PRESET_AUTO_SWITCH_PATTERNS[presetId] ?? presetTitle;
+}
+
 export function matchProfileForApplication<T extends NamedProfile>(
   windowInfo: ActiveWindowInfo | null | undefined,
   profiles: T[] = [],

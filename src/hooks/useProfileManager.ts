@@ -58,6 +58,7 @@ export interface UseProfileManagerOptions {
   setPreviewPreset: Dispatch<SetStateAction<PresetItem | null>>;
   setActiveNav: Dispatch<SetStateAction<'Keymap' | 'Preset' | 'Settings'>>;
   lastSyncedConfigKeyRef: MutableRefObject<string>;
+  onPresetAutoSwitchRule?: (presetId: string, presetTitle: string, targetProfileName: string, targetLayerIndex: number) => void;
   showToast: (message: string) => void;
 }
 
@@ -87,6 +88,7 @@ export function useProfileManager({
   setPreviewPreset,
   setActiveNav,
   lastSyncedConfigKeyRef,
+  onPresetAutoSwitchRule,
   showToast,
 }: UseProfileManagerOptions) {
   const handleAddLayer = () => {
@@ -355,7 +357,7 @@ export function useProfileManager({
     }
   };
 
-  const handleInstallPreset = (preset: PresetItem) => {
+  const handleInstallPreset = (preset: PresetItem, autoSwitchOnFocus = false) => {
     if (isPresetInstalledInProfile(currentProfile, preset.id)) {
       showToast(`${preset.title} is already installed in this profile.`);
       return;
@@ -388,13 +390,16 @@ export function useProfileManager({
     }));
     pushState(nextProfiles);
     void requestHardwareLayer(nextLayerIndex);
+    if (autoSwitchOnFocus) {
+      onPresetAutoSwitchRule?.(preset.id, preset.title, currentProfile.name, nextLayerIndex);
+    }
     setPreviewPreset(null);
     setActiveNav('Keymap');
     const savedActionCount = preset.actionItems.Action.length + preset.actionItems['Multi-A'].length;
     showToast(
       `Installed ${preset.title} preset on Layer ${nextLayerIndex + 1}${
         savedActionCount ? ` and saved ${savedActionCount} actions` : ''
-      }`
+      }${autoSwitchOnFocus ? ' · Auto-switch rule added' : ''}`
     );
   };
 

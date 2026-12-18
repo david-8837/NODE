@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Search } from 'lucide-react';
 import type { PresetItem, ProfileData } from '../presetLibrary';
 import { MAX_LAYERS_PER_PROFILE } from '../profileValidator';
@@ -11,7 +11,7 @@ export interface PresetGridProps {
   filteredPresets: PresetItem[];
   currentProfile: ProfileData;
   onPreviewPreset: (preset: PresetItem) => void;
-  onInstallPreset: (preset: PresetItem) => void;
+  onInstallPreset: (preset: PresetItem, autoSwitchOnFocus?: boolean) => void;
   isPresetInstalledInProfile: (profile: ProfileData, presetId: string) => boolean;
   renderAppIcon: (presetId: string) => React.ReactNode;
 }
@@ -28,6 +28,7 @@ export function PresetGrid({
   isPresetInstalledInProfile,
   renderAppIcon,
 }: PresetGridProps) {
+  const [autoSwitchOnInstall, setAutoSwitchOnInstall] = useState(false);
   return (
     <>
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
@@ -50,6 +51,15 @@ export function PresetGrid({
               {currentProfile.layers.length} of {MAX_LAYERS_PER_PROFILE} layers used
             </span>
           </p>
+          <label className="mt-2 ml-0 sm:ml-3 inline-flex items-center gap-2 rounded-lg border border-black/10 bg-white/70 px-3 py-2 text-[12px] text-[#444444] dark:border-white/10 dark:bg-[#18181b] dark:text-[#d4d4d8] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={autoSwitchOnInstall}
+              onChange={(e) => setAutoSwitchOnInstall(e.target.checked)}
+              className="accent-[#0051ff] h-3.5 w-3.5 cursor-pointer"
+            />
+            <span>Auto-switch to layer when app focuses</span>
+          </label>
         </div>
 
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:items-end">
@@ -163,7 +173,7 @@ export function PresetGrid({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onInstallPreset(preset)}
+                      onClick={() => onInstallPreset(preset, autoSwitchOnInstall)}
                       disabled={installDisabled}
                       aria-label={
                         isInstalled
@@ -180,7 +190,7 @@ export function PresetGrid({
                 ) : (
                   <button
                     type="button"
-                    onClick={() => onInstallPreset(preset)}
+                    onClick={() => onInstallPreset(preset, autoSwitchOnInstall)}
                     disabled={installDisabled}
                     aria-label={
                       isInstalled

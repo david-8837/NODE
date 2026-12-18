@@ -100,3 +100,21 @@ export function computeCalibrationFromGestures(
 
   return { tappingTermMs, holdThresholdMs };
 }
+
+/**
+ * Computes a robust average from recent gesture timing samples (up to 5).
+ * When 3+ samples exist, trims the single highest and lowest outliers so one
+ * accidental fast/slow tap does not skew calibration.
+ */
+export function computeRobustGestureAverage(samples: number[]): number | null {
+  const valid = samples
+    .filter((ms) => Number.isFinite(ms) && ms > 0)
+    .slice(-5);
+  if (valid.length === 0) return null;
+  if (valid.length <= 2) {
+    return Math.round(valid.reduce((sum, v) => sum + v, 0) / valid.length);
+  }
+  const sorted = [...valid].sort((a, b) => a - b);
+  const trimmed = sorted.slice(1, sorted.length - 1);
+  return Math.round(trimmed.reduce((sum, v) => sum + v, 0) / trimmed.length);
+}

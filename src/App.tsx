@@ -1,3 +1,4 @@
+import { getPresetAutoSwitchPattern, type AppProfileMappingRule } from './activeWindow';
 import {
   referencesAtOrAfter,
   findReferenceConflicts,
@@ -101,9 +102,6 @@ import {
   Plus,
   X,
   Search,
-  Loader2,
-  Check,
-  AlertCircle,
 } from 'lucide-react';
 import {
   IsometricKeyIcon,
@@ -115,6 +113,7 @@ import {
 import { SettingsSwitch } from './components/SettingsSwitch';
 import { CustomPickerIcon } from './components/CustomPickerIcon';
 import { SettingsScreen } from './components/SettingsScreen';
+import { KeymapTipAndSyncStatus } from './components/KeymapTipAndSyncStatus';
 import { EditLayoutModal } from './components/EditLayoutModal';
 import { IconPickerPopover } from './components/IconPickerPopover';
 import { PresetGrid } from './components/PresetGrid';
@@ -1129,6 +1128,33 @@ export default function App() {
     setPreviewPreset,
     setActiveNav,
     lastSyncedConfigKeyRef,
+    onPresetAutoSwitchRule: (presetId, presetTitle, targetProfileName, targetLayerIndex) => {
+      const processPattern = getPresetAutoSwitchPattern(presetId, presetTitle);
+      const existing = appSettings.appProfileRules ?? [];
+      const alreadyExists = existing.some(
+        (r) => r.processPattern.toLowerCase() === processPattern.toLowerCase()
+      );
+      const nextRules: AppProfileMappingRule[] = alreadyExists
+        ? existing.map((r) =>
+            r.processPattern.toLowerCase() === processPattern.toLowerCase()
+              ? { ...r, targetProfileName, targetLayerIndex, enabled: true }
+              : r
+          )
+        : [
+            ...existing,
+            {
+              id: `preset-${presetId}-${Date.now()}`,
+              processPattern,
+              targetProfileName,
+              targetLayerIndex,
+              enabled: true,
+            },
+          ];
+      void handleAppSettingChange('appProfileRules', nextRules);
+      if (!appSettings.autoSwitchProfile) {
+        void handleAppSettingChange('autoSwitchProfile', true);
+      }
+    },
     showToast,
   });
 
@@ -2031,86 +2057,13 @@ export default function App() {
             </motion.div>
           </div>
 
-          {/* BOTTOM-LEFT TIP WIDGET */}
-          <motion.div
-            {...getEntranceMotionProps(entrancePhase, {
-              delay: 0.35,
-              duration: 0.4,
-              fadeOnly: true,
-            })}
-            className="keymap-tip px-4 pb-4 sm:px-[27px] sm:pb-[24px] flex items-start"
-          >
-            <button
-              type="button"
-              onClick={() => setTipIndex((i) => (i + 1) % TIPS.length)}
-              aria-label={`Next tip. Current tip: ${TIPS[tipIndex].lines.join(' ')}`}
-              className="flex items-start gap-[10px] cursor-pointer group h-[54px] shrink-0 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0051ff]"
-              title="Show next tip"
-            >
-              <div className="pt-[3px] flex flex-col gap-[5px]">
-                {[0, 1, 2].map((dotIdx) => (
-                  <span
-                    key={dotIdx}
-                    className={`w-[4px] h-[4px] rounded-full transition-colors duration-300 ${
-                      TIPS[tipIndex].dot === dotIdx ? 'bg-[#9e9e9e]' : 'bg-[#d0d0d0]'
-                    }`}
-                  />
-                ))}
-              </div>
-
-              <div className="text-[#707070] dark:text-[#a1a1aa] text-[12px] leading-[1.45] font-normal">
-                <div className="mb-[5px]">Tip:</div>
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={tipIndex}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.45, ease: 'easeInOut' }}
-                  >
-                    {TIPS[tipIndex].lines.map((line, idx) => (
-                      <div key={idx}>{line}</div>
-                    ))}
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </button>
-          </motion.div>
-
-          {/* HARDWARE SYNC STATUS INDICATOR AT BOTTOM */}
-          <AnimatePresence>
-            {deviceSyncStatus !== 'idle' && (
-              <motion.div
-                key="device-sync-indicator"
-                initial={{ opacity: 0, y: 14, scale: 0.94 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 10, scale: 0.96 }}
-                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                className="fixed bottom-[22px] left-1/2 -translate-x-1/2 z-40 pointer-events-none select-none"
-              >
-                <div className="bg-[#18181b]/95 backdrop-blur-md text-white text-[11.5px] font-medium tracking-tight px-3.5 py-1.5 rounded-full border border-white/15 shadow-[0_6px_20px_rgba(0,0,0,0.35)] flex items-center gap-2">
-                  {deviceSyncStatus === 'syncing' && (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-400" />
-                      <span>Syncing to Grid Macro 1...</span>
-                    </>
-                  )}
-                  {deviceSyncStatus === 'synced' && (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[2.5]" />
-                      <span>Saved to Grid Macro 1</span>
-                    </>
-                  )}
-                  {deviceSyncStatus === 'error' && (
-                    <>
-                      <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
-                      <span>Device sync failed</span>
-                    </>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <KeymapTipAndSyncStatus
+            entrancePhase={entrancePhase}
+            tips={TIPS}
+            tipIndex={tipIndex}
+            onNextTip={() => setTipIndex((i) => (i + 1) % TIPS.length)}
+            deviceSyncStatus={deviceSyncStatus}
+          />
 
           {/* =============================================================== */}
           {/* FULL-HEIGHT RIGHT KEY MAPPING DRAWER (FLUSH TO NAVBAR)          */}

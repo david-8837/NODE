@@ -5,6 +5,7 @@ import {
 } from '../appSettings';
 import {
   computeCalibrationFromGestures,
+  computeRobustGestureAverage,
   type CalibrationGestureMode,
 } from '../multiActionCalibration';
 import { SettingsInfoTooltip } from './SettingsRuleControls';
@@ -58,6 +59,12 @@ export function CalibrationSettingsCard({
   const [activeMode, setActiveMode] = useState<CalibrationGestureMode | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [isPressedVisual, setIsPressedVisual] = useState(false);
+  const samplesRef = useRef<Record<CalibrationGestureMode, number[]>>({
+    tap: [],
+    doubleTap: [],
+    tapAndHold: [],
+    hold: [],
+  });
   const calibrationLockQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const calibrationRef = useRef(calibration);
@@ -122,9 +129,12 @@ export function CalibrationSettingsCard({
         } else if (cap.pressStartAt !== null) {
           const duration = Math.max(15, Math.round(now - cap.pressStartAt));
           cap.pressStartAt = null;
+          const nextSamples = [...samplesRef.current.tap, duration].slice(-5);
+          samplesRef.current.tap = nextSamples;
+          const avg = computeRobustGestureAverage(nextSamples) ?? duration;
           commitMeasurement(
-            { tapDurationMs: duration },
-            `Calibrated Tap: ${duration} ms`
+            { tapDurationMs: avg },
+            `Calibrated Tap: ${avg} ms (${nextSamples.length}/3 samples)`
           );
         }
         return;
@@ -137,9 +147,12 @@ export function CalibrationSettingsCard({
         } else if (cap.pressStartAt !== null) {
           const duration = Math.max(15, Math.round(now - cap.pressStartAt));
           cap.pressStartAt = null;
+          const nextSamples = [...samplesRef.current.hold, duration].slice(-5);
+          samplesRef.current.hold = nextSamples;
+          const avg = computeRobustGestureAverage(nextSamples) ?? duration;
           commitMeasurement(
-            { holdDurationMs: duration },
-            `Calibrated Hold: ${duration} ms`
+            { holdDurationMs: avg },
+            `Calibrated Hold: ${avg} ms (${nextSamples.length}/3 samples)`
           );
         }
         return;
@@ -178,17 +191,23 @@ export function CalibrationSettingsCard({
             cap.pendingGapMs = null;
 
             if (activeMode === 'doubleTap') {
+              const nextSamples = [...samplesRef.current.doubleTap, gap].slice(-5);
+              samplesRef.current.doubleTap = nextSamples;
+              const avg = computeRobustGestureAverage(nextSamples) ?? gap;
               commitMeasurement(
-                { doubleTapGapMs: gap },
-                `Calibrated Double Tap gap: ${gap} ms`
+                { doubleTapGapMs: avg },
+                `Calibrated Double Tap gap: ${avg} ms (${nextSamples.length}/3 samples)`
               );
             } else {
+              const nextSamples = [...samplesRef.current.tapAndHold, gap].slice(-5);
+              samplesRef.current.tapAndHold = nextSamples;
+              const avg = computeRobustGestureAverage(nextSamples) ?? gap;
               commitMeasurement(
                 {
-                  tapAndHoldGapMs: gap,
+                  tapAndHoldGapMs: avg,
                   ...(secondHold >= 180 ? { holdDurationMs: secondHold } : {}),
                 },
-                `Calibrated Tap + Hold: ${gap} ms gap (${secondHold} ms hold)`
+                `Calibrated Tap + Hold: ${avg} ms gap (${nextSamples.length}/3 samples)`
               );
             }
           }
@@ -259,6 +278,7 @@ export function CalibrationSettingsCard({
 
   const handleReset = () => {
     resetCaptureState();
+    samplesRef.current = { tap: [], doubleTap: [], tapAndHold: [], hold: [] };
     setStatusMessage('Reset to default timings');
     onChange({ ...DEFAULT_MULTI_ACTION_CALIBRATION });
   };

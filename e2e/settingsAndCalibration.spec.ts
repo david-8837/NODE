@@ -141,4 +141,34 @@ test.describe('Settings Auto-Switch, Ink-Bleed Theme & Calibration E2E', () => {
     await expect(applyBtn).toBeVisible();
     await applyBtn.click();
   });
+
+  test('calibrates Tap in Settings via macropad events and adds a preset auto-switch rule on install', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Settings' }).click();
+
+    await page.getByRole('button', { name: 'Tap', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Calibration capture pad for Tap' })).toBeVisible();
+
+    await page.evaluate(async () => {
+      const emit = (window as unknown as {
+        emitMacropadEvent?: (event: unknown) => void;
+      }).emitMacropadEvent;
+      if (!emit) throw new Error('Macropad event mock is unavailable');
+      emit({ type: 'matrix_state', slotId: 'r1c1', pressed: true });
+      await new Promise((resolve) => window.setTimeout(resolve, 90));
+      emit({ type: 'matrix_state', slotId: 'r1c1', pressed: false });
+    });
+
+    await expect(page.getByText(/Calibrated Tap: \d+ ms \(1\/3 samples\)/)).toBeVisible();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Preset' }).click();
+    await page.getByLabel('Auto-switch to layer when app focuses').check();
+    await page.getByRole('button', { name: 'Install YouTube preset' }).click();
+
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+    await expect(page.getByText('YouTube', { exact: true })).toBeVisible();
+    await expect(page.getByText('· L2')).toBeVisible();
+  });
 });
